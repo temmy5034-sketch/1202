@@ -1,0 +1,4017 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyFlow 個人學習管理系統</title>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <!-- React 18 & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel Standalone for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    // ============================================================================
+    // 1. INLINE SVG ICONS (Lucide Style)
+    // ============================================================================
+    const Icon = ({ children, className = "w-4 h-4" }) => (
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+      >
+        {children}
+      </svg>
+    );
+
+    const Icons = {
+      LayoutDashboard: (p) => <Icon {...p}><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></Icon>,
+      BookOpen: (p) => <Icon {...p}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></Icon>,
+      Timer: (p) => <Icon {...p}><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></Icon>,
+      FileText: (p) => <Icon {...p}><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></Icon>,
+      Users: (p) => <Icon {...p}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></Icon>,
+      Settings: (p) => <Icon {...p}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></Icon>,
+      User: (p) => <Icon {...p}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></Icon>,
+      Search: (p) => <Icon {...p}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></Icon>,
+      Sun: (p) => <Icon {...p}><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></Icon>,
+      Moon: (p) => <Icon {...p}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></Icon>,
+      Plus: (p) => <Icon {...p}><path d="M5 12h14"/><path d="M12 5v14"/></Icon>,
+      CheckCircle2: (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></Icon>,
+      Circle: (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/></Icon>,
+      Play: (p) => <Icon {...p}><polygon points="6 3 20 12 6 21 6 3"/></Icon>,
+      Pause: (p) => <Icon {...p}><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></Icon>,
+      RotateCcw: (p) => <Icon {...p}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></Icon>,
+      Trash2: (p) => <Icon {...p}><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></Icon>,
+      Edit3: (p) => <Icon {...p}><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></Icon>,
+      Star: (p) => <Icon {...p}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></Icon>,
+      Clock: (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Icon>,
+      Share2: (p) => <Icon {...p}><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></Icon>,
+      Copy: (p) => <Icon {...p}><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></Icon>,
+      ChevronRight: (p) => <Icon {...p}><path d="m9 18 6-6-6-6"/></Icon>,
+      Menu: (p) => <Icon {...p}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></Icon>,
+      X: (p) => <Icon {...p}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></Icon>,
+      TrendingUp: (p) => <Icon {...p}><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></Icon>,
+      LogOut: (p) => <Icon {...p}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></Icon>,
+      UserPlus: (p) => <Icon {...p}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></Icon>,
+      CheckSquare: (p) => <Icon {...p}><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></Icon>,
+      Calendar: (p) => <Icon {...p}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></Icon>,
+    };
+
+    // ============================================================================
+    // 2. CUTE CHARACTER AVATARS (蛋包飯、御飯糰、養樂多)
+    // ============================================================================
+    const AVATAR_PRESETS = [
+      { id: 'omurice', label: '蛋包飯', bg: '#FEF3C7', border: '#F59E0B' },
+      { id: 'onigiri', label: '御飯糰', bg: '#E0F2FE', border: '#3B82F6' },
+      { id: 'yakult', label: '養樂多', bg: '#FCE7F3', border: '#EC4899' },
+    ];
+
+    const TOMATO_THEMES = [
+      {
+        id: 'classic',
+        name: '經典紅番茄',
+        reqDays: 0,
+        reqLabel: '預設解鎖',
+        bodyColor: '#EF4444',
+        shadeColor: '#DC2626',
+        highlightColor: '#FCA5A5',
+        leafColor: '#16A34A',
+        ringStroke: '#EF4444'
+      },
+      {
+        id: 'sky_tomato',
+        name: '晴空藍莓番茄',
+        reqDays: 7,
+        reqLabel: '連續打卡 7 天（1 週）',
+        bodyColor: '#3B82F6',
+        shadeColor: '#2563EB',
+        highlightColor: '#93C5FD',
+        leafColor: '#0EA5E9',
+        ringStroke: '#3B82F6'
+      },
+      {
+        id: 'matcha_tomato',
+        name: '宇治抹茶番茄',
+        reqDays: 30,
+        reqLabel: '連續打卡 30 天（1 個月）',
+        bodyColor: '#10B981',
+        shadeColor: '#059669',
+        highlightColor: '#6EE7B7',
+        leafColor: '#65A30D',
+        ringStroke: '#10B981'
+      },
+      {
+        id: 'golden_tomato',
+        name: '榮耀黃金番茄',
+        reqDays: 365,
+        reqLabel: '連續打卡 365 天（1 年）',
+        bodyColor: '#F59E0B',
+        shadeColor: '#D97706',
+        highlightColor: '#FDE68A',
+        leafColor: '#CA8A04',
+        ringStroke: '#F59E0B'
+      }
+    ];
+
+    const TomatoIllustration = ({ theme, isRunning = false, size = 'md' }) => {
+      const t = theme || TOMATO_THEMES[0];
+      const sizeCls = size === 'lg' ? 'w-24 h-24' : 'w-14 h-14';
+      return (
+        <div className={`${sizeCls} relative flex items-center justify-center shrink-0 select-none`}>
+          <svg
+            viewBox="0 0 96 96"
+            className={`w-full h-full transition-transform duration-300 ${isRunning ? 'scale-105' : ''}`}
+          >
+            {/* Soft Shadow */}
+            <ellipse cx="48" cy="84" rx="26" ry="5" fill="#0F172A" opacity="0.12" />
+            {/* Tomato Body */}
+            <path
+              d="M48 26 C68 26 80 39 80 55 C80 71 66 80 48 80 C30 80 16 71 16 55 C16 39 28 26 48 26 Z"
+              fill={t.bodyColor}
+              stroke={t.shadeColor}
+              strokeWidth="2.5"
+            />
+            {/* Side Shading */}
+            <path
+              d="M66 33 C75 40 78 51 74 63 C70 72 60 77 49 78 C62 74 71 64 71 50 C71 42 69 37 66 33 Z"
+              fill={t.shadeColor}
+              opacity="0.35"
+            />
+            {/* Gloss Highlight */}
+            <ellipse
+              cx="30"
+              cy="43"
+              rx="5.5"
+              ry="9"
+              transform="rotate(-22 30 43)"
+              fill={t.highlightColor}
+              opacity="0.75"
+            />
+            {/* Leaf Stem & Calyx */}
+            <path
+              d="M48 26 L49 14 C52 12 56 12 58 14"
+              stroke={t.leafColor}
+              strokeWidth="3.5"
+              fill="none"
+              strokeLinecap="round"
+            />
+            <path
+              d="M48 26 L35 22 L43 29 L33 34 L46 31 L50 37 L53 31 L65 34 L56 28 L63 22 Z"
+              fill={t.leafColor}
+            />
+            {/* Cute Face */}
+            <circle cx="38" cy="55" r="3" fill="#1E293B" />
+            <circle cx="58" cy="55" r="3" fill="#1E293B" />
+            <circle cx="32" cy="59" r="3.5" fill="#FDA4AF" opacity="0.7" />
+            <circle cx="64" cy="59" r="3.5" fill="#FDA4AF" opacity="0.7" />
+            {isRunning ? (
+              <path d="M44 60 Q48 64 52 60" stroke="#1E293B" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+            ) : (
+              <circle cx="48" cy="60" r="2.2" fill="#1E293B" />
+            )}
+          </svg>
+        </div>
+      );
+    };
+
+    const CharacterAvatar = ({ type = 'omurice', size = 'md' }) => {
+      const dims = {
+        sm: 'w-7 h-7',
+        md: 'w-9 h-9',
+        lg: 'w-14 h-14'
+      }[size] || 'w-9 h-9';
+
+      if (type === 'onigiri') {
+        // 御飯糰頭像
+        return (
+          <div className={`${dims} rounded-full bg-sky-100 dark:bg-sky-900/60 border border-sky-200 dark:border-sky-700 flex items-center justify-center shrink-0 overflow-hidden`}>
+            <svg viewBox="0 0 64 64" className="w-full h-full p-1">
+              {/* Rice Triangle Body */}
+              <path d="M32 10 C38 10 52 38 50 47 C48 53 16 53 14 47 C12 38 26 10 32 10 Z" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
+              {/* Nori Seaweed */}
+              <rect x="23" y="38" width="18" height="14" rx="2" fill="#1E293B" />
+              {/* Cute Eyes & Blush */}
+              <circle cx="26" cy="29" r="2.2" fill="#1E293B" />
+              <circle cx="38" cy="29" r="2.2" fill="#1E293B" />
+              <circle cx="22" cy="32" r="2.5" fill="#FDA4AF" opacity="0.8" />
+              <circle cx="42" cy="32" r="2.5" fill="#FDA4AF" opacity="0.8" />
+              <path d="M30 31 Q32 33.5 34 31" stroke="#1E293B" strokeWidth="1.8" fill="none" strokeLinecap="round" />
+            </svg>
+          </div>
+        );
+      }
+
+      if (type === 'yakult') {
+        // 養樂多頭像
+        return (
+          <div className={`${dims} rounded-full bg-rose-100 dark:bg-rose-900/60 border border-rose-200 dark:border-rose-700 flex items-center justify-center shrink-0 overflow-hidden`}>
+            <svg viewBox="0 0 64 64" className="w-full h-full p-1">
+              {/* Red Foil Cap */}
+              <rect x="21" y="10" width="22" height="6" rx="2" fill="#EF4444" />
+              {/* Bottle Neck */}
+              <path d="M23 16 L41 16 L39 23 L25 23 Z" fill="#FFFBEB" stroke="#FDE68A" strokeWidth="1.5" />
+              {/* Bottle Body */}
+              <rect x="20" y="23" width="24" height="30" rx="5" fill="#FEF3C7" stroke="#FCD34D" strokeWidth="1.5" />
+              {/* Red Stripe */}
+              <rect x="20" y="31" width="24" height="5" fill="#EF4444" opacity="0.85" />
+              {/* Cute Eyes & Smile */}
+              <circle cx="27" cy="42" r="2" fill="#1E293B" />
+              <circle cx="37" cy="42" r="2" fill="#1E293B" />
+              <circle cx="23.5" cy="44.5" r="2.2" fill="#FDA4AF" />
+              <circle cx="40.5" cy="44.5" r="2.2" fill="#FDA4AF" />
+              <path d="M30 43.5 Q32 46 34 43.5" stroke="#1E293B" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+            </svg>
+          </div>
+        );
+      }
+
+      // 預設：蛋包飯頭像 (omurice)
+      return (
+        <div className={`${dims} rounded-full bg-amber-100 dark:bg-amber-900/60 border border-amber-200 dark:border-amber-700 flex items-center justify-center shrink-0 overflow-hidden`}>
+          <svg viewBox="0 0 64 64" className="w-full h-full p-1">
+            {/* White Plate */}
+            <ellipse cx="32" cy="42" rx="26" ry="12" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2" />
+            {/* Golden Omelette */}
+            <ellipse cx="32" cy="34" rx="20" ry="13" fill="#FBBF24" stroke="#D97706" strokeWidth="1.5" />
+            {/* Ketchup Zigzag */}
+            <path d="M20 31 Q24 26 28 31 T36 31 T44 31" stroke="#EF4444" strokeWidth="3" fill="none" strokeLinecap="round" />
+            {/* Cute Face */}
+            <circle cx="26" cy="37" r="2" fill="#1E293B" />
+            <circle cx="38" cy="37" r="2" fill="#1E293B" />
+            <circle cx="22.5" cy="39.5" r="2.3" fill="#FB7185" opacity="0.85" />
+            <circle cx="41.5" cy="39.5" r="2.3" fill="#FB7185" opacity="0.85" />
+            <path d="M30 39 Q32 41.5 34 39" stroke="#1E293B" strokeWidth="1.7" fill="none" strokeLinecap="round" />
+          </svg>
+        </div>
+      );
+    };
+
+    // ============================================================================
+    // 3. INITIAL MOCK DATA & STORAGE CONFIGURATION
+    // ============================================================================
+    const STORAGE_KEY = 'studyflow_lms_html_v2';
+    const getTodayStr = () => new Date().toISOString().split('T')[0];
+
+    const SUBJECT_COLORS = [
+      { name: '靜謐藍', value: '#3B82F6' },
+      { name: '鼠尾草綠', value: '#10B981' },
+      { name: '暖琥珀', value: '#F59E0B' },
+      { name: '暮光紫', value: '#8B5CF6' },
+      { name: '珊瑚紅', value: '#EF4444' },
+      { name: '青石色', value: '#06B6D4' },
+    ];
+
+    const INITIAL_SUBJECTS = [
+      {
+        id: 'sub-1',
+        name: '平面設計史',
+        color: '#3B82F6',
+        targetMinutesWeekly: 300,
+        loggedMinutes: 195,
+        description: '從包浩斯、瑞士國際主義風格到後現代視覺傳達演變研究。'
+      },
+      {
+        id: 'sub-2',
+        name: '3D 渲染',
+        color: '#10B981',
+        targetMinutesWeekly: 420,
+        loggedMinutes: 260,
+        description: 'Blender 與 Octane 材質節點、三點打光與物理渲染管線實作。'
+      },
+      {
+        id: 'sub-3',
+        name: '動態分鏡',
+        color: '#8B5CF6',
+        targetMinutesWeekly: 240,
+        loggedMinutes: 120,
+        description: '鏡頭語言、動態腳本節奏控制與視覺敘事分鏡設計。'
+      }
+    ];
+
+    const INITIAL_TASKS = [
+      {
+        id: 'task-1',
+        title: '整理包浩斯時期代表設計師與作品年表',
+        subjectId: 'sub-1',
+        estimatedMinutes: 45,
+        completed: true,
+        priority: 'high',
+        date: getTodayStr(),
+        createdAt: Date.now() - 1000 * 60 * 180
+      },
+      {
+        id: 'task-2',
+        title: '完成玻璃與金屬 PBR 材質球光源測試',
+        subjectId: 'sub-2',
+        estimatedMinutes: 60,
+        completed: false,
+        priority: 'high',
+        date: getTodayStr(),
+        createdAt: Date.now() - 1000 * 60 * 120
+      },
+      {
+        id: 'task-3',
+        title: '繪製期末動畫短片前 15 秒動態分鏡草稿',
+        subjectId: 'sub-3',
+        estimatedMinutes: 50,
+        completed: false,
+        priority: 'medium',
+        date: getTodayStr(),
+        createdAt: Date.now() - 1000 * 60 * 90
+      },
+      {
+        id: 'task-4',
+        title: '閱讀《網格系統在平面設計中的應用》第三章',
+        subjectId: 'sub-1',
+        estimatedMinutes: 30,
+        completed: false,
+        priority: 'low',
+        date: getTodayStr(),
+        createdAt: Date.now() - 1000 * 60 * 40
+      }
+    ];
+
+    const INITIAL_NOTES = [
+      {
+        id: 'note-1',
+        title: '包浩斯（Bauhaus）核心設計理念摘要',
+        content: '1. 藝術與技術的新統一（Art and Technology: A New Unity）。\n2. 形式追隨功能（Form follows function），去除繁複無用的歷史裝飾。\n3. 基礎課程（Vorkurs）：伊登（Johannes Itten）的色彩理論與材料質感探索。\n4. 幾何基本型（紅方、黃三角、藍圓）與無襯線字體（Bayer Universal）的推廣。',
+        subjectId: 'sub-1',
+        tags: ['現代主義', '期中考重點', '設計史'],
+        starred: true,
+        createdAt: Date.now() - 1000 * 60 * 60 * 48,
+        updatedAt: Date.now() - 1000 * 60 * 60 * 5
+      },
+      {
+        id: 'note-2',
+        title: '3D 產品渲染三點打光與 HDRI 參數筆記',
+        content: '• 主光（Key Light）：強度 100W，色溫 5200K，面積光尺寸調大以獲得柔和陰影過渡。\n• 補光（Fill Light）：位於主光對側 45 度，強度約為主光的 30%-40%，色溫偏冷（6500K）增加層次。\n• 輪廓光（Rim Light）：置於物體後方高處，勾勒金屬邊緣高光，避免主體與背景融為一體。\n• 降噪設定：開啟 OpenImageDenoise，採樣數設為 256 samples 即可達到乾淨畫面。',
+        subjectId: 'sub-2',
+        tags: ['Blender', '打光技巧', '渲染設定'],
+        starred: true,
+        createdAt: Date.now() - 1000 * 60 * 60 * 24,
+        updatedAt: Date.now() - 1000 * 60 * 60 * 2
+      },
+      {
+        id: 'note-3',
+        title: '動態分鏡中的「180度軸線原則」與轉場設計',
+        content: '在雙人對話或動作追逐場景中，攝影機必須保持在動作軸線的同一側，以維持觀眾的空間方向感。\n\n常用無縫轉場手法：\n1. 遮擋轉場（Wipe）：利用前景物體經過畫面瞬間切換下一顆鏡頭。\n2. 匹配剪輯（Match Cut）：保持前一鏡頭與後一鏡頭主體的幾何形狀或運動方向一致。',
+        subjectId: 'sub-3',
+        tags: ['鏡頭語言', '分鏡腳本'],
+        starred: false,
+        createdAt: Date.now() - 1000 * 60 * 60 * 12,
+        updatedAt: Date.now() - 1000 * 60 * 60 * 12
+      }
+    ];
+
+    const INITIAL_SESSIONS = [
+      {
+        id: 'ses-1',
+        subjectId: 'sub-1',
+        taskId: 'task-1',
+        durationMinutes: 25,
+        completedAt: Date.now() - 1000 * 60 * 150,
+        mode: 'focus'
+      },
+      {
+        id: 'ses-2',
+        subjectId: 'sub-2',
+        taskId: 'task-2',
+        durationMinutes: 25,
+        completedAt: Date.now() - 1000 * 60 * 60,
+        mode: 'focus'
+      }
+    ];
+
+    const INITIAL_ACTIVITIES = [
+      {
+        id: 'act-1',
+        type: 'task_completed',
+        description: '完成了「整理包浩斯時期代表設計師與作品年表」',
+        timestamp: Date.now() - 1000 * 60 * 45
+      },
+      {
+        id: 'act-2',
+        type: 'focus_completed',
+        description: '完成 25 分鐘專注計時（3D 渲染）',
+        timestamp: Date.now() - 1000 * 60 * 60
+      },
+      {
+        id: 'act-3',
+        type: 'note_created',
+        description: '更新了筆記《3D 產品渲染三點打光與 HDRI 參數筆記》',
+        timestamp: Date.now() - 1000 * 60 * 120
+      }
+    ];
+
+    const INITIAL_GROUPS = [
+      {
+        id: 'grp-1',
+        name: '早餐店畢業製作衝刺組',
+        description: '每週三晚上線上同步進度，互相檢視 3D 渲染品質與動態分鏡節奏。',
+        inviteCode: 'BENTO-2026-GO',
+        members: [
+          {
+            id: 'mem-me',
+            name: '蛋包飯 (我)',
+            avatarType: 'omurice',
+            studyMinutesWeek: 575,
+            tasksCompleted: 8,
+            totalTasks: 10,
+            status: 'online'
+          },
+          {
+            id: 'mem-2',
+            name: '御飯糰',
+            avatarType: 'onigiri',
+            studyMinutesWeek: 640,
+            tasksCompleted: 9,
+            totalTasks: 10,
+            status: 'focusing'
+          },
+          {
+            id: 'mem-3',
+            name: '養樂多',
+            avatarType: 'yakult',
+            studyMinutesWeek: 490,
+            tasksCompleted: 6,
+            totalTasks: 9,
+            status: 'online'
+          }
+        ],
+        tasks: [
+          {
+            id: 'gt-1',
+            title: '整合全組角色模型標準比例與材質規範文件',
+            assigneeId: 'mem-2',
+            completed: true,
+            dueDate: getTodayStr()
+          },
+          {
+            id: 'gt-2',
+            title: '輸出第一版 30 秒動態分鏡 Animatic 影片',
+            assigneeId: 'mem-me',
+            completed: false,
+            dueDate: getTodayStr()
+          },
+          {
+            id: 'gt-3',
+            title: '測試場景環境光霧效與算圖時間評估',
+            assigneeId: 'mem-3',
+            completed: false,
+            dueDate: getTodayStr()
+          }
+        ],
+        sharedNotes: [
+          {
+            id: 'sn-1',
+            title: '專題算圖農場與批次輸出注意事項',
+            content: '大家上傳 .blend 檔前請務必執行 File > External Data > Pack Resources，避免貼圖遺失！解析度統一設定為 1920x1080，幀率 24fps。',
+            authorName: '御飯糰',
+            authorAvatar: 'onigiri',
+            subjectName: '3D 渲染',
+            updatedAt: Date.now() - 1000 * 60 * 60 * 3
+          }
+        ]
+      }
+    ];
+
+    const INITIAL_PROFILE = {
+      nickname: '蛋包飯',
+      avatarType: 'omurice',
+      email: 'omurice.study@design.edu.tw',
+      major: '視覺傳達設計學系',
+      grade: '大學三年級',
+      dailyGoalMinutes: 180,
+      bio: '每天都要元氣滿滿地完成學習進度！專注於動態影像設計與三維空間敘事。'
+    };
+
+    const WEEKLY_HISTORY_BASE = [
+      { day: '週一', minutes: 140 },
+      { day: '週二', minutes: 195 },
+      { day: '週三', minutes: 110 },
+      { day: '週四', minutes: 210 },
+      { day: '週五', minutes: 165 },
+      { day: '週六', minutes: 130 },
+    ];
+
+    // ============================================================================
+    // 4. UI PRIMITIVES (shadcn/ui inspired clean design)
+    // ============================================================================
+    const Badge = ({ children, variant = 'default', className = '' }) => {
+      const variants = {
+        default: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-800',
+        secondary: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+        success: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800',
+        warning: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800',
+        danger: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800',
+      };
+      return (
+        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-medium border ${variants[variant]} ${className}`}>
+          {children}
+        </span>
+      );
+    };
+
+    const Card = ({ children, className = '', onClick }) => (
+      <div
+        onClick={onClick}
+        className={`bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 rounded-xl shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition-colors ${
+          onClick ? 'cursor-pointer hover:border-blue-300 dark:hover:border-blue-700' : ''
+        } ${className}`}
+      >
+        {children}
+      </div>
+    );
+
+    const Modal = ({ open, onClose, title, description, children }) => {
+      if (!open) return null;
+      return (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-[2px]"
+          onClick={onClose}
+        >
+          <div
+            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between p-5 border-b border-slate-100 dark:border-slate-800">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
+                {description && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{description}</p>
+                )}
+              </div>
+              <button
+                onClick={onClose}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              >
+                <Icons.X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5">{children}</div>
+          </div>
+        </div>
+      );
+    };
+
+    // ============================================================================
+    // 5. MAIN APPLICATION
+    // ============================================================================
+    function App() {
+      const [darkMode, setDarkMode] = useState(() => localStorage.getItem('studyflow_theme') === 'dark');
+      const [activePage, setActivePage] = useState('dashboard');
+      const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+      const [globalSearch, setGlobalSearch] = useState('');
+
+      const [subjects, setSubjects] = useState(INITIAL_SUBJECTS);
+      const [tasks, setTasks] = useState(INITIAL_TASKS);
+      const [notes, setNotes] = useState(INITIAL_NOTES);
+      const [sessions, setSessions] = useState(INITIAL_SESSIONS);
+      const [activities, setActivities] = useState(INITIAL_ACTIVITIES);
+      const [groups, setGroups] = useState(INITIAL_GROUPS);
+      const [profile, setProfile] = useState(INITIAL_PROFILE);
+
+      // Check-in & Tomato Customization State
+      const [checkInData, setCheckInData] = useState({
+        streakDays: 6,
+        totalCheckIns: 6,
+        lastCheckInDate: ''
+      });
+      const [customDurations, setCustomDurations] = useState({
+        focus: 25,
+        shortBreak: 5,
+        longBreak: 15
+      });
+      const [selectedTomatoThemeId, setSelectedTomatoThemeId] = useState('classic');
+
+      const [selectedSubjectId, setSelectedSubjectId] = useState('all');
+
+      // Pomodoro State
+      const [timerMode, setTimerMode] = useState('focus');
+      const [timeLeft, setTimeLeft] = useState(25 * 60);
+      const [isRunning, setIsRunning] = useState(false);
+      const [focusSubjectId, setFocusSubjectId] = useState(INITIAL_SUBJECTS[0].id);
+      const [focusTaskId, setFocusTaskId] = useState(INITIAL_TASKS[1]?.id || '');
+
+      // Toast State
+      const [toasts, setToasts] = useState([]);
+
+      const showToast = (message, type = 'success') => {
+        const id = Math.random().toString(36).substring(2, 9);
+        setToasts((prev) => [...prev, { id, message, type }]);
+        setTimeout(() => {
+          setToasts((prev) => prev.filter((t) => t.id !== id));
+        }, 3200);
+      };
+
+      // Load from LocalStorage
+      useEffect(() => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed.subjects) setSubjects(parsed.subjects);
+            if (parsed.tasks) setTasks(parsed.tasks);
+            if (parsed.notes) setNotes(parsed.notes);
+            if (parsed.sessions) setSessions(parsed.sessions);
+            if (parsed.activities) setActivities(parsed.activities);
+            if (parsed.groups) setGroups(parsed.groups);
+            if (parsed.profile) setProfile(parsed.profile);
+            if (parsed.checkInData) setCheckInData(parsed.checkInData);
+            if (parsed.customDurations) {
+              setCustomDurations(parsed.customDurations);
+              setTimeLeft((parsed.customDurations.focus || 25) * 60);
+            }
+            if (parsed.selectedTomatoThemeId) setSelectedTomatoThemeId(parsed.selectedTomatoThemeId);
+          }
+        } catch (e) {
+          console.error('Failed to load LocalStorage', e);
+        }
+      }, []);
+
+      // Save to LocalStorage
+      useEffect(() => {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              subjects,
+              tasks,
+              notes,
+              sessions,
+              activities,
+              groups,
+              profile,
+              checkInData,
+              customDurations,
+              selectedTomatoThemeId
+            })
+          );
+        } catch (e) {
+          console.error('Failed to save LocalStorage', e);
+        }
+      }, [
+        subjects,
+        tasks,
+        notes,
+        sessions,
+        activities,
+        groups,
+        profile,
+        checkInData,
+        customDurations,
+        selectedTomatoThemeId
+      ]);
+
+      // Dark mode sync
+      useEffect(() => {
+        const root = document.documentElement;
+        if (darkMode) {
+          root.classList.add('dark');
+          localStorage.setItem('studyflow_theme', 'dark');
+        } else {
+          root.classList.remove('dark');
+          localStorage.setItem('studyflow_theme', 'light');
+        }
+      }, [darkMode]);
+
+      const addActivity = (type, description) => {
+        setActivities((prev) => [
+          { id: `act-${Date.now()}`, type, description, timestamp: Date.now() },
+          ...prev.slice(0, 19)
+        ]);
+      };
+
+      const playNotificationSound = () => {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.25);
+          gain.gain.setValueAtTime(0.15, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.6);
+        } catch (e) {}
+      };
+
+      useEffect(() => {
+        if (!isRunning) return;
+        const interval = setInterval(() => {
+          setTimeLeft((prev) => {
+            if (prev <= 1) {
+              clearInterval(interval);
+              setIsRunning(false);
+              handleTimerComplete();
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+        return () => clearInterval(interval);
+      }, [isRunning, timerMode, focusSubjectId, focusTaskId]);
+
+      const handleTimerComplete = () => {
+        playNotificationSound();
+        if (timerMode === 'focus') {
+          const duration = customDurations.focus || 25;
+          const subj = subjects.find((s) => s.id === focusSubjectId) || subjects[0];
+          const newSession = {
+            id: `ses-${Date.now()}`,
+            subjectId: subj?.id || 'sub-1',
+            taskId: focusTaskId || undefined,
+            durationMinutes: duration,
+            completedAt: Date.now(),
+            mode: 'focus'
+          };
+          setSessions((prev) => [newSession, ...prev]);
+          if (subj) {
+            setSubjects((prev) =>
+              prev.map((s) =>
+                s.id === subj.id ? { ...s, loggedMinutes: s.loggedMinutes + duration } : s
+              )
+            );
+            addActivity('focus_completed', `完成 ${duration} 分鐘專注計時（${subj.name}）`);
+          }
+          showToast(`專注完成！已自動累積 ${duration} 分鐘學習時數。`);
+          switchTimerMode('shortBreak');
+        } else {
+          showToast('休息時間結束，準備開始下一輪專注吧！');
+          switchTimerMode('focus');
+        }
+      };
+
+      const switchTimerMode = (mode) => {
+        setIsRunning(false);
+        setTimerMode(mode);
+        const mins = customDurations[mode] || (mode === 'focus' ? 25 : mode === 'shortBreak' ? 5 : 15);
+        setTimeLeft(mins * 60);
+      };
+
+      const handleUpdateDurations = (nextDur) => {
+        const clean = {
+          focus: Math.max(1, Math.min(180, Number(nextDur.focus) || 25)),
+          shortBreak: Math.max(1, Math.min(60, Number(nextDur.shortBreak) || 5)),
+          longBreak: Math.max(1, Math.min(90, Number(nextDur.longBreak) || 15))
+        };
+        setCustomDurations(clean);
+        if (!isRunning) {
+          setTimeLeft((clean[timerMode] || 25) * 60);
+        }
+        showToast('已更新番茄鐘自訂時間設定');
+      };
+
+      const handleDailyCheckIn = () => {
+        const today = getTodayStr();
+        if (checkInData.lastCheckInDate === today) {
+          showToast('今天已經完成打卡囉！明天繼續保持！', 'info');
+          return;
+        }
+        const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+        const nextStreak =
+          checkInData.lastCheckInDate === yesterday ? checkInData.streakDays + 1 : checkInData.streakDays + 1;
+        const nextTotal = checkInData.totalCheckIns + 1;
+
+        setCheckInData({
+          streakDays: nextStreak,
+          totalCheckIns: nextTotal,
+          lastCheckInDate: today
+        });
+        addActivity('focus_completed', `完成每日學習打卡（連續 ${nextStreak} 天）`);
+
+        if (nextStreak === 7) {
+          setSelectedTomatoThemeId('sky_tomato');
+          showToast('達成連續打卡 7 天（1 週）！解鎖「晴空藍莓番茄」主題！');
+        } else if (nextStreak === 30) {
+          setSelectedTomatoThemeId('matcha_tomato');
+          showToast('達成連續打卡 30 天（1 個月）！解鎖「宇治抹茶番茄」主題！');
+        } else if (nextStreak === 365) {
+          setSelectedTomatoThemeId('golden_tomato');
+          showToast('達成連續打卡 365 天（1 年）！解鎖「榮耀黃金番茄」主題！');
+        } else {
+          showToast(`每日打卡成功！目前已連續打卡 ${nextStreak} 天`);
+        }
+      };
+
+      const formatTimer = (seconds) => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      };
+
+      const todayStr = getTodayStr();
+      const todayStats = useMemo(() => {
+        const todayTasks = tasks.filter((t) => t.date === todayStr);
+        const completedTasks = todayTasks.filter((t) => t.completed);
+        const pendingTasks = todayTasks.filter((t) => !t.completed);
+        const plannedMinutes = todayTasks.reduce((acc, t) => acc + t.estimatedMinutes, 0);
+
+        const startOfDay = new Date();
+        startOfDay.setHours(0, 0, 0, 0);
+        const todayFocusSessions = sessions.filter(
+          (s) => s.mode === 'focus' && s.completedAt >= startOfDay.getTime()
+        );
+        const actualMinutes = todayFocusSessions.reduce((acc, s) => acc + s.durationMinutes, 0);
+
+        const completionRate =
+          todayTasks.length > 0 ? Math.round((completedTasks.length / todayTasks.length) * 100) : 0;
+
+        return {
+          totalTasks: todayTasks.length,
+          completedCount: completedTasks.length,
+          pendingCount: pendingTasks.length,
+          plannedMinutes,
+          actualMinutes,
+          completionRate
+        };
+      }, [tasks, sessions, todayStr]);
+
+      // Subject CRUD
+      const handleAddSubject = (data) => {
+        const newSub = { ...data, id: `sub-${Date.now()}`, loggedMinutes: 0 };
+        setSubjects((prev) => [...prev, newSub]);
+        addActivity('subject_updated', `新增了科目「${newSub.name}」`);
+        showToast(`已新增科目「${newSub.name}」`);
+      };
+
+      const handleUpdateSubject = (id, data) => {
+        setSubjects((prev) => prev.map((s) => (s.id === id ? { ...s, ...data } : s)));
+        showToast('科目資訊已更新');
+      };
+
+      const handleDeleteSubject = (id) => {
+        const target = subjects.find((s) => s.id === id);
+        if (!target) return;
+        if (subjects.length <= 1) {
+          showToast('系統至少需保留一個學習科目', 'info');
+          return;
+        }
+        setSubjects((prev) => prev.filter((s) => s.id !== id));
+        if (selectedSubjectId === id) setSelectedSubjectId('all');
+        if (focusSubjectId === id) {
+          const fallback = subjects.find((s) => s.id !== id);
+          if (fallback) setFocusSubjectId(fallback.id);
+        }
+        showToast(`已刪除科目「${target.name}」`);
+      };
+
+      // Task CRUD
+      const handleAddTask = (data) => {
+        const newTask = {
+          ...data,
+          id: `task-${Date.now()}`,
+          completed: false,
+          date: todayStr,
+          createdAt: Date.now()
+        };
+        setTasks((prev) => [newTask, ...prev]);
+        showToast('已新增今日學習任務');
+      };
+
+      const handleUpdateTask = (id, data) => {
+        setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...data } : t)));
+        showToast('任務已更新');
+      };
+
+      const handleToggleTask = (id) => {
+        setTasks((prev) =>
+          prev.map((t) => {
+            if (t.id !== id) return t;
+            const nextCompleted = !t.completed;
+            if (nextCompleted) {
+              addActivity('task_completed', `完成了任務「${t.title}」`);
+              showToast('太棒了！任務已完成');
+            }
+            return { ...t, completed: nextCompleted };
+          })
+        );
+      };
+
+      const handleDeleteTask = (id) => {
+        setTasks((prev) => prev.filter((t) => t.id !== id));
+        showToast('已移除任務');
+      };
+
+      // Note CRUD
+      const handleAddNote = (data) => {
+        const now = Date.now();
+        const newNote = { ...data, id: `note-${now}`, createdAt: now, updatedAt: now };
+        setNotes((prev) => [newNote, ...prev]);
+        addActivity('note_created', `建立了新筆記《${newNote.title}》`);
+        showToast('筆記已儲存');
+        return newNote;
+      };
+
+      const handleUpdateNote = (id, data) => {
+        setNotes((prev) =>
+          prev.map((n) => (n.id === id ? { ...n, ...data, updatedAt: Date.now() } : n))
+        );
+        showToast('筆記內容已更新');
+      };
+
+      const handleDeleteNote = (id) => {
+        setNotes((prev) => prev.filter((n) => n.id !== id));
+        showToast('已刪除筆記');
+      };
+
+      // Sync user nickname & avatar into Study Groups member entry
+      const updateProfileAndSyncGroups = (updater) => {
+        setProfile((prev) => {
+          const next = typeof updater === 'function' ? updater(prev) : updater;
+          setGroups((prevGroups) =>
+            prevGroups.map((g) => ({
+              ...g,
+              members: g.members.map((m) =>
+                m.id === 'mem-me'
+                  ? { ...m, name: `${next.nickname} (我)`, avatarType: next.avatarType }
+                  : m
+              )
+            }))
+          );
+          return next;
+        });
+      };
+
+      // Global Search
+      const searchResults = useMemo(() => {
+        const q = globalSearch.trim().toLowerCase();
+        if (!q) return { tasks: [], notes: [], subjects: [] };
+        return {
+          tasks: tasks.filter((t) => t.title.toLowerCase().includes(q)),
+          notes: notes.filter(
+            (n) =>
+              n.title.toLowerCase().includes(q) ||
+              n.content.toLowerCase().includes(q) ||
+              n.tags.some((tag) => tag.toLowerCase().includes(q))
+          ),
+          subjects: subjects.filter((s) => s.name.toLowerCase().includes(q))
+        };
+      }, [globalSearch, tasks, notes, subjects]);
+
+      const navItems = [
+        { id: 'dashboard', label: '學習儀表板', icon: Icons.LayoutDashboard },
+        { id: 'subjects', label: '科目管理', icon: Icons.BookOpen },
+        { id: 'focus', label: '專注中心', icon: Icons.Timer },
+        { id: 'notes', label: '筆記管理', icon: Icons.FileText },
+        { id: 'groups', label: '共同學習區', icon: Icons.Users },
+      ];
+
+      const bottomNavItems = [
+        { id: 'settings', label: '設定', icon: Icons.Settings },
+        { id: 'profile', label: '個人資料', icon: Icons.User },
+      ];
+
+      const currentPageTitle =
+        [...navItems, ...bottomNavItems].find((i) => i.id === activePage)?.label || '學習儀表板';
+
+      return (
+        <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 font-sans selection:bg-blue-100 dark:selection:bg-blue-900">
+          {mobileMenuOpen && (
+            <div
+              className="fixed inset-0 z-40 bg-slate-950/40 lg:hidden"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+          )}
+
+          {/* LEFT SIDEBAR */}
+          <aside
+            className={`fixed inset-y-0 left-0 z-40 w-64 bg-white dark:bg-slate-900 border-r border-slate-200/80 dark:border-slate-800 flex flex-col justify-between transition-transform duration-200 lg:static lg:translate-x-0 ${
+              mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}
+          >
+            <div>
+              <div className="h-16 px-6 flex items-center justify-between border-b border-slate-100 dark:border-slate-800">
+                <div
+                  onClick={() => setActivePage('dashboard')}
+                  className="flex items-center gap-2.5 cursor-pointer"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm">
+                    SF
+                  </div>
+                  <div>
+                    <span className="font-semibold text-base tracking-tight text-slate-900 dark:text-white block leading-none">
+                      StudyFlow
+                    </span>
+                    <span className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5 block">
+                      個人學習管理系統
+                    </span>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <Icons.X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <nav className="p-3 space-y-1">
+                <div className="px-3 py-2 text-[11px] font-medium uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                  學習核心
+                </div>
+                {navItems.map((item) => {
+                  const IconComp = item.icon;
+                  const isActive = activePage === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => {
+                        setActivePage(item.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300'
+                          : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <IconComp className={`w-4 h-4 ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
+                        <span>{item.label}</span>
+                      </div>
+                      {item.id === 'focus' && isRunning && (
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                          {formatTimer(timeLeft)}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+
+            <div className="p-3 border-t border-slate-100 dark:border-slate-800 space-y-1">
+              {bottomNavItems.map((item) => {
+                const IconComp = item.icon;
+                const isActive = activePage === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => {
+                      setActivePage(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                      isActive
+                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300'
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100/80 dark:hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <IconComp className="w-4 h-4 text-slate-400" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+
+          {/* RIGHT WORKSPACE */}
+          <div className="flex-1 flex flex-col min-w-0">
+            <header className="sticky top-0 z-30 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-sm border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => setMobileMenuOpen(true)}
+                  className="lg:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  aria-label="開啟選單"
+                >
+                  <Icons.Menu className="w-5 h-5" />
+                </button>
+                <h1 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">
+                  {currentPageTitle}
+                </h1>
+              </div>
+
+              {/* Global Search */}
+              <div className="relative flex-1 max-w-md hidden sm:block">
+                <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={globalSearch}
+                  onChange={(e) => setGlobalSearch(e.target.value)}
+                  placeholder="搜尋任務、筆記或科目..."
+                  className="w-full pl-9 pr-8 py-1.5 text-sm bg-slate-100/80 dark:bg-slate-800/80 border border-transparent focus:border-blue-400 focus:bg-white dark:focus:bg-slate-900 rounded-lg outline-none transition-all placeholder:text-slate-400"
+                />
+                {globalSearch && (
+                  <button
+                    onClick={() => setGlobalSearch('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  >
+                    <Icons.X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+
+                {globalSearch.trim() !== '' && (
+                  <div className="absolute left-0 right-0 mt-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-lg p-3 z-50 max-h-80 overflow-y-auto space-y-3">
+                    {searchResults.tasks.length === 0 &&
+                    searchResults.notes.length === 0 &&
+                    searchResults.subjects.length === 0 ? (
+                      <p className="text-xs text-slate-400 text-center py-4">找不到相符的學習項目</p>
+                    ) : (
+                      <>
+                        {searchResults.subjects.length > 0 && (
+                          <div>
+                            <div className="text-[11px] font-medium text-slate-400 px-2 mb-1">科目</div>
+                            {searchResults.subjects.map((s) => (
+                              <button
+                                key={s.id}
+                                onClick={() => {
+                                  setSelectedSubjectId(s.id);
+                                  setActivePage('subjects');
+                                  setGlobalSearch('');
+                                }}
+                                className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs flex items-center gap-2"
+                              >
+                                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+                                <span>{s.name}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {searchResults.tasks.length > 0 && (
+                          <div>
+                            <div className="text-[11px] font-medium text-slate-400 px-2 mb-1">任務</div>
+                            {searchResults.tasks.map((t) => (
+                              <button
+                                key={t.id}
+                                onClick={() => {
+                                  setActivePage('dashboard');
+                                  setGlobalSearch('');
+                                }}
+                                className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs truncate block"
+                              >
+                                {t.title}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {searchResults.notes.length > 0 && (
+                          <div>
+                            <div className="text-[11px] font-medium text-slate-400 px-2 mb-1">筆記</div>
+                            {searchResults.notes.map((n) => (
+                              <button
+                                key={n.id}
+                                onClick={() => {
+                                  setActivePage('notes');
+                                  setGlobalSearch('');
+                                }}
+                                className="w-full text-left px-2 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs truncate block"
+                              >
+                                {n.title}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Right Controls */}
+              <div className="flex items-center gap-2.5">
+                {isRunning && activePage !== 'focus' && (
+                  <button
+                    onClick={() => setActivePage('focus')}
+                    className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-medium"
+                  >
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    <span>專注中 {formatTimer(timeLeft)}</span>
+                  </button>
+                )}
+
+                <button
+                  onClick={() => setDarkMode(!darkMode)}
+                  className="p-2 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  title={darkMode ? '切換至淺色模式' : '切換至深色模式'}
+                >
+                  {darkMode ? <Icons.Sun className="w-4 h-4" /> : <Icons.Moon className="w-4 h-4" />}
+                </button>
+
+                <button
+                  onClick={() => setActivePage('profile')}
+                  className="flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <CharacterAvatar type={profile.avatarType} size="sm" />
+                  <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                    {profile.nickname}
+                  </span>
+                </button>
+              </div>
+            </header>
+
+            <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+              {activePage === 'dashboard' && (
+                <DashboardView
+                  subjects={subjects}
+                  selectedSubjectId={selectedSubjectId}
+                  setSelectedSubjectId={setSelectedSubjectId}
+                  onAddSubject={handleAddSubject}
+                  onUpdateSubject={handleUpdateSubject}
+                  onDeleteSubject={handleDeleteSubject}
+                  tasks={tasks}
+                  onAddTask={handleAddTask}
+                  onUpdateTask={handleUpdateTask}
+                  onToggleTask={handleToggleTask}
+                  onDeleteTask={handleDeleteTask}
+                  todayStats={todayStats}
+                  activities={activities}
+                  timerMode={timerMode}
+                  timeLeft={timeLeft}
+                  isRunning={isRunning}
+                  setIsRunning={setIsRunning}
+                  switchTimerMode={switchTimerMode}
+                  formatTimer={formatTimer}
+                  focusSubjectId={focusSubjectId}
+                  setFocusSubjectId={setFocusSubjectId}
+                  focusTaskId={focusTaskId}
+                  setFocusTaskId={setFocusTaskId}
+                  onNavigate={setActivePage}
+                  dailyGoalMinutes={profile.dailyGoalMinutes}
+                />
+              )}
+
+              {activePage === 'subjects' && (
+                <SubjectsView
+                  subjects={subjects}
+                  tasks={tasks}
+                  notes={notes}
+                  onAddSubject={handleAddSubject}
+                  onUpdateSubject={handleUpdateSubject}
+                  onDeleteSubject={handleDeleteSubject}
+                  onSelectSubjectAndGoDashboard={(id) => {
+                    setSelectedSubjectId(id);
+                    setActivePage('dashboard');
+                  }}
+                />
+              )}
+
+              {activePage === 'focus' && (
+                <FocusCenterView
+                  subjects={subjects}
+                  tasks={tasks}
+                  sessions={sessions}
+                  timerMode={timerMode}
+                  timeLeft={timeLeft}
+                  isRunning={isRunning}
+                  setIsRunning={setIsRunning}
+                  switchTimerMode={switchTimerMode}
+                  formatTimer={formatTimer}
+                  focusSubjectId={focusSubjectId}
+                  setFocusSubjectId={setFocusSubjectId}
+                  focusTaskId={focusTaskId}
+                  setFocusTaskId={setFocusTaskId}
+                  todayActualMinutes={todayStats.actualMinutes}
+                  dailyGoalMinutes={profile.dailyGoalMinutes}
+                  customDurations={customDurations}
+                  onUpdateDurations={handleUpdateDurations}
+                  checkInData={checkInData}
+                  onDailyCheckIn={handleDailyCheckIn}
+                  selectedTomatoThemeId={selectedTomatoThemeId}
+                  setSelectedTomatoThemeId={setSelectedTomatoThemeId}
+                  showToast={showToast}
+                />
+              )}
+
+              {activePage === 'notes' && (
+                <NotesView
+                  notes={notes}
+                  subjects={subjects}
+                  onAddNote={handleAddNote}
+                  onUpdateNote={handleUpdateNote}
+                  onDeleteNote={handleDeleteNote}
+                />
+              )}
+
+              {activePage === 'groups' && (
+                <StudyGroupsView
+                  groups={groups}
+                  setGroups={setGroups}
+                  userProfile={profile}
+                  notes={notes}
+                  subjects={subjects}
+                  showToast={showToast}
+                  addActivity={addActivity}
+                />
+              )}
+
+              {activePage === 'settings' && (
+                <SettingsView
+                  darkMode={darkMode}
+                  setDarkMode={setDarkMode}
+                  profile={profile}
+                  setProfile={updateProfileAndSyncGroups}
+                  showToast={showToast}
+                  onResetDemoData={() => {
+                    setSubjects(INITIAL_SUBJECTS);
+                    setTasks(INITIAL_TASKS);
+                    setNotes(INITIAL_NOTES);
+                    setSessions(INITIAL_SESSIONS);
+                    setActivities(INITIAL_ACTIVITIES);
+                    setGroups(INITIAL_GROUPS);
+                    setProfile(INITIAL_PROFILE);
+                    localStorage.removeItem(STORAGE_KEY);
+                    showToast('已還原預設範例學習資料');
+                  }}
+                />
+              )}
+
+              {activePage === 'profile' && (
+                <ProfileView
+                  profile={profile}
+                  setProfile={updateProfileAndSyncGroups}
+                  subjects={subjects}
+                  tasks={tasks}
+                  notes={notes}
+                  showToast={showToast}
+                />
+              )}
+            </main>
+          </div>
+
+          {/* TOAST NOTIFICATIONS */}
+          <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none">
+            {toasts.map((toast) => (
+              <div
+                key={toast.id}
+                className="pointer-events-auto flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-800 text-white text-xs font-medium shadow-md border border-slate-700/80"
+              >
+                <Icons.CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>{toast.message}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // 6. VIEW 1: LEARNING DASHBOARD
+    // ============================================================================
+    function DashboardView({
+      subjects,
+      selectedSubjectId,
+      setSelectedSubjectId,
+      onAddSubject,
+      onUpdateSubject,
+      onDeleteSubject,
+      tasks,
+      onAddTask,
+      onUpdateTask,
+      onToggleTask,
+      onDeleteTask,
+      todayStats,
+      activities,
+      timerMode,
+      timeLeft,
+      isRunning,
+      setIsRunning,
+      switchTimerMode,
+      formatTimer,
+      focusSubjectId,
+      setFocusSubjectId,
+      focusTaskId,
+      setFocusTaskId,
+      onNavigate,
+      dailyGoalMinutes
+    }) {
+      const [taskModalOpen, setTaskModalOpen] = useState(false);
+      const [editingTask, setEditingTask] = useState(null);
+      const [subjectModalOpen, setSubjectModalOpen] = useState(false);
+      const [editingSubject, setEditingSubject] = useState(null);
+
+      const [taskTitle, setTaskTitle] = useState('');
+      const [taskSubId, setTaskSubId] = useState(subjects[0]?.id || '');
+      const [taskMinutes, setTaskMinutes] = useState(30);
+      const [taskPriority, setTaskPriority] = useState('medium');
+
+      const [subName, setSubName] = useState('');
+      const [subColor, setSubColor] = useState(SUBJECT_COLORS[0].value);
+      const [subTarget, setSubTarget] = useState(300);
+
+      const openNewTaskModal = () => {
+        setEditingTask(null);
+        setTaskTitle('');
+        setTaskSubId(selectedSubjectId !== 'all' ? selectedSubjectId : subjects[0]?.id || '');
+        setTaskMinutes(30);
+        setTaskPriority('medium');
+        setTaskModalOpen(true);
+      };
+
+      const openEditTaskModal = (t) => {
+        setEditingTask(t);
+        setTaskTitle(t.title);
+        setTaskSubId(t.subjectId);
+        setTaskMinutes(t.estimatedMinutes);
+        setTaskPriority(t.priority);
+        setTaskModalOpen(true);
+      };
+
+      const handleSaveTaskForm = (e) => {
+        e.preventDefault();
+        if (!taskTitle.trim()) return;
+        if (editingTask) {
+          onUpdateTask(editingTask.id, {
+            title: taskTitle.trim(),
+            subjectId: taskSubId,
+            estimatedMinutes: Number(taskMinutes) || 25,
+            priority: taskPriority
+          });
+        } else {
+          onAddTask({
+            title: taskTitle.trim(),
+            subjectId: taskSubId,
+            estimatedMinutes: Number(taskMinutes) || 25,
+            priority: taskPriority
+          });
+        }
+        setTaskModalOpen(false);
+      };
+
+      const openNewSubjectModal = () => {
+        setEditingSubject(null);
+        setSubName('');
+        setSubColor(SUBJECT_COLORS[0].value);
+        setSubTarget(300);
+        setSubjectModalOpen(true);
+      };
+
+      const openEditSubjectModal = (s) => {
+        setEditingSubject(s);
+        setSubName(s.name);
+        setSubColor(s.color);
+        setSubTarget(s.targetMinutesWeekly);
+        setSubjectModalOpen(true);
+      };
+
+      const handleSaveSubjectForm = (e) => {
+        e.preventDefault();
+        if (!subName.trim()) return;
+        if (editingSubject) {
+          onUpdateSubject(editingSubject.id, {
+            name: subName.trim(),
+            color: subColor,
+            targetMinutesWeekly: Number(subTarget) || 300
+          });
+        } else {
+          onAddSubject({
+            name: subName.trim(),
+            color: subColor,
+            targetMinutesWeekly: Number(subTarget) || 300
+          });
+        }
+        setSubjectModalOpen(false);
+      };
+
+      const filteredTasks = useMemo(() => {
+        const todayStr = getTodayStr();
+        return tasks
+          .filter((t) => t.date === todayStr)
+          .filter((t) => (selectedSubjectId === 'all' ? true : t.subjectId === selectedSubjectId));
+      }, [tasks, selectedSubjectId]);
+
+      const weeklyChartData = useMemo(() => {
+        return [...WEEKLY_HISTORY_BASE, { day: '今日', minutes: todayStats.actualMinutes }];
+      }, [todayStats.actualMinutes]);
+
+      const maxWeeklyMinutes = Math.max(...weeklyChartData.map((d) => d.minutes), 240);
+      const totalSubjectMinutes = subjects.reduce((acc, s) => acc + s.loggedMinutes, 0) || 1;
+
+      const formatDuration = (mins) => {
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        if (h === 0) return `${m} 分鐘`;
+        return m > 0 ? `${h} 小時 ${m} 分` : `${h} 小時`;
+      };
+
+      const priorityLabel = {
+        high: { text: '高優先', variant: 'danger' },
+        medium: { text: '中優先', variant: 'warning' },
+        low: { text: '低優先', variant: 'secondary' }
+      };
+
+      return (
+        <div className="space-y-6">
+          {/* Subject Switcher */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <button
+                onClick={() => setSelectedSubjectId('all')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
+                  selectedSubjectId === 'all'
+                    ? 'bg-slate-900 text-white border-slate-900 dark:bg-blue-600 dark:border-blue-600'
+                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                全部科目
+              </button>
+              {subjects.map((sub) => {
+                const active = selectedSubjectId === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    onClick={() => setSelectedSubjectId(sub.id)}
+                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-blue-50/90 dark:bg-blue-950/60 text-blue-700 dark:text-blue-200 border-blue-300 dark:border-blue-700'
+                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: sub.color }} />
+                    <span>{sub.name}</span>
+                    <span className="text-[11px] text-slate-400">{Math.round(sub.loggedMinutes / 60)}h</span>
+                  </button>
+                );
+              })}
+              <button
+                onClick={openNewSubjectModal}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 border border-dashed border-blue-300 dark:border-blue-800 transition-colors whitespace-nowrap"
+              >
+                <Icons.Plus className="w-3.5 h-3.5" />
+                <span>新增科目</span>
+              </button>
+            </div>
+
+            {selectedSubjectId !== 'all' && (
+              <div className="flex items-center gap-1.5">
+                {(() => {
+                  const curr = subjects.find((s) => s.id === selectedSubjectId);
+                  if (!curr) return null;
+                  return (
+                    <>
+                      <button
+                        onClick={() => openEditSubjectModal(curr)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50"
+                      >
+                        <Icons.Edit3 className="w-3.5 h-3.5" />
+                        <span>編輯科目</span>
+                      </button>
+                      <button
+                        onClick={() => onDeleteSubject(curr.id)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs text-rose-600 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                      >
+                        <Icons.Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+            )}
+          </div>
+
+          {/* 4 Summary Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">今日預計學習時間</span>
+                <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 flex items-center justify-center text-blue-600 dark:text-blue-400">
+                  <Icons.Calendar className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-3 flex items-baseline justify-between">
+                <span className="text-2xl font-semibold text-slate-900 dark:text-white">
+                  {formatDuration(todayStats.plannedMinutes)}
+                </span>
+                <span className="text-xs text-slate-400">共 {todayStats.totalTasks} 項規劃</span>
+              </div>
+              <div className="mt-3 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-blue-500 rounded-full transition-all"
+                  style={{ width: `${Math.min(100, Math.round((todayStats.plannedMinutes / dailyGoalMinutes) * 100))}%` }}
+                />
+              </div>
+            </Card>
+
+            <Card className="p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">今日實際專注時間</span>
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                  <Icons.Clock className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-3 flex items-baseline justify-between">
+                <span className="text-2xl font-semibold text-slate-900 dark:text-white">
+                  {formatDuration(todayStats.actualMinutes)}
+                </span>
+                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                  目標 {Math.round((todayStats.actualMinutes / dailyGoalMinutes) * 100)}%
+                </span>
+              </div>
+              <div className="mt-3 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-emerald-500 rounded-full transition-all"
+                  style={{ width: `${Math.min(100, Math.round((todayStats.actualMinutes / dailyGoalMinutes) * 100))}%` }}
+                />
+              </div>
+            </Card>
+
+            <Card className="p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">今日完成任務數量</span>
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                  <Icons.CheckCircle2 className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-3 flex items-baseline justify-between">
+                <span className="text-2xl font-semibold text-slate-900 dark:text-white">
+                  {todayStats.completedCount} <span className="text-sm font-normal text-slate-400">/ {todayStats.totalTasks}</span>
+                </span>
+                <Badge variant="success">完成率 {todayStats.completionRate}%</Badge>
+              </div>
+              <div className="mt-3 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-emerald-500 rounded-full transition-all"
+                  style={{ width: `${todayStats.completionRate}%` }}
+                />
+              </div>
+            </Card>
+
+            <Card className="p-5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">今日待完成任務</span>
+                <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 flex items-center justify-center text-amber-600 dark:text-amber-400">
+                  <Icons.CheckSquare className="w-4 h-4" />
+                </div>
+              </div>
+              <div className="mt-3 flex items-baseline justify-between">
+                <span className="text-2xl font-semibold text-slate-900 dark:text-white">
+                  {todayStats.pendingCount} 項
+                </span>
+                <button
+                  onClick={openNewTaskModal}
+                  className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                >
+                  + 快速新增
+                </button>
+              </div>
+              <p className="mt-3 text-xs text-slate-400 truncate">
+                {todayStats.pendingCount === 0
+                  ? '今日所有規劃任務皆已完成！'
+                  : '保持節奏，一次專注完成一項任務'}
+              </p>
+            </Card>
+          </div>
+
+          {/* Main Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="lg:col-span-8 space-y-6">
+              {/* Target Tasks Card */}
+              <Card className="p-5 sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">今日目標任務清單</h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      勾選完成任務以即時更新今日學習進度
+                    </p>
+                  </div>
+                  <button
+                    onClick={openNewTaskModal}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition-colors"
+                  >
+                    <Icons.Plus className="w-3.5 h-3.5" />
+                    <span>新增任務</span>
+                  </button>
+                </div>
+
+                <div className="mb-5 p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex items-center gap-4">
+                  <div className="flex-1">
+                    <div className="flex justify-between text-xs mb-1.5">
+                      <span className="font-medium text-slate-700 dark:text-slate-300">今日任務完成率</span>
+                      <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                        {todayStats.completionRate}%
+                      </span>
+                    </div>
+                    <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-emerald-500 rounded-full transition-all duration-300"
+                        style={{ width: `${todayStats.completionRate}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {filteredTasks.length === 0 ? (
+                    <div className="text-center py-10 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">
+                      <p className="text-sm text-slate-500 dark:text-slate-400">目前此分類下尚無今日任務</p>
+                      <button
+                        onClick={openNewTaskModal}
+                        className="mt-2 text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                      >
+                        + 立即新增第一項任務
+                      </button>
+                    </div>
+                  ) : (
+                    filteredTasks.map((task) => {
+                      const subj = subjects.find((s) => s.id === task.subjectId);
+                      const prio = priorityLabel[task.priority];
+                      return (
+                        <div
+                          key={task.id}
+                          className={`group flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-all ${
+                            task.completed
+                              ? 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-100 dark:border-slate-800/80 opacity-65'
+                              : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-blue-300 dark:hover:border-blue-800'
+                          }`}
+                        >
+                          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                            <button
+                              onClick={() => onToggleTask(task.id)}
+                              className="mt-0.5 sm:mt-0 text-slate-400 hover:text-emerald-600 transition-colors shrink-0"
+                            >
+                              {task.completed ? (
+                                <Icons.CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                              ) : (
+                                <Icons.Circle className="w-5 h-5" />
+                              )}
+                            </button>
+
+                            <div className="min-w-0 flex-1">
+                              <p
+                                className={`text-sm font-medium truncate ${
+                                  task.completed
+                                    ? 'line-through text-slate-400 dark:text-slate-500'
+                                    : 'text-slate-800 dark:text-slate-100'
+                                }`}
+                              >
+                                {task.title}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                                {subj && (
+                                  <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: subj.color }} />
+                                    {subj.name}
+                                  </span>
+                                )}
+                                <span className="text-slate-300 dark:text-slate-700">•</span>
+                                <span className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                                  <Icons.Clock className="w-3 h-3" />
+                                  {task.estimatedMinutes} 分鐘
+                                </span>
+                                <Badge variant={prio.variant}>{prio.text}</Badge>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            {!task.completed && (
+                              <button
+                                onClick={() => {
+                                  setFocusSubjectId(task.subjectId);
+                                  setFocusTaskId(task.id);
+                                  switchTimerMode('focus');
+                                  setIsRunning(true);
+                                }}
+                                title="開始專注此任務"
+                                className="p-1.5 rounded-lg text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/60 transition-colors"
+                              >
+                                <Icons.Play className="w-4 h-4" />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => openEditTaskModal(task)}
+                              title="編輯任務"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            >
+                              <Icons.Edit3 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => onDeleteTask(task.id)}
+                              title="刪除任務"
+                              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                            >
+                              <Icons.Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </Card>
+
+              {/* Charts */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Card className="p-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-white">本週每日學習時數</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">每日累積專注時間趨勢</p>
+                    </div>
+                    <Icons.TrendingUp className="w-4 h-4 text-blue-500" />
+                  </div>
+
+                  <div className="h-44 flex items-end justify-between gap-2 pt-4 px-1">
+                    {weeklyChartData.map((item, idx) => {
+                      const heightPct = Math.max(8, Math.round((item.minutes / maxWeeklyMinutes) * 100));
+                      const isToday = idx === weeklyChartData.length - 1;
+                      return (
+                        <div key={item.day} className="flex-1 flex flex-col items-center gap-2">
+                          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            {(item.minutes / 60).toFixed(1)}h
+                          </span>
+                          <div className="w-full h-28 bg-slate-100 dark:bg-slate-800/70 rounded-lg flex items-end overflow-hidden">
+                            <div
+                              className={`w-full rounded-t-md transition-all duration-300 ${
+                                isToday ? 'bg-blue-600' : 'bg-blue-400/75 dark:bg-blue-500/60'
+                              }`}
+                              style={{ height: `${heightPct}%` }}
+                            />
+                          </div>
+                          <span
+                            className={`text-xs ${
+                              isToday ? 'font-semibold text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
+                            }`}
+                          >
+                            {item.day}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+
+                <Card className="p-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-white">各科目學習時間分布</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">本週累積進度與目標達成</p>
+                    </div>
+                    <Icons.BookOpen className="w-4 h-4 text-emerald-500" />
+                  </div>
+
+                  <div className="space-y-4 mt-2">
+                    {subjects.map((sub) => {
+                      const sharePct = Math.round((sub.loggedMinutes / totalSubjectMinutes) * 100);
+                      const goalPct = Math.min(100, Math.round((sub.loggedMinutes / (sub.targetMinutesWeekly || 300)) * 100));
+                      return (
+                        <div key={sub.id} className="space-y-1.5">
+                          <div className="flex items-center justify-between text-xs">
+                            <div className="flex items-center gap-2">
+                              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: sub.color }} />
+                              <span className="font-medium text-slate-700 dark:text-slate-200">{sub.name}</span>
+                            </div>
+                            <span className="text-slate-500 dark:text-slate-400">
+                              {formatDuration(sub.loggedMinutes)} ({sharePct}%)
+                            </span>
+                          </div>
+                          <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all duration-300"
+                              style={{ width: `${goalPct}%`, backgroundColor: sub.color }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </Card>
+              </div>
+            </div>
+
+            {/* Right Column: Pomodoro & Recent Activity */}
+            <div className="lg:col-span-4 space-y-6">
+              <Card className="p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <Icons.Timer className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white">番茄鐘專注計時</h3>
+                  </div>
+                  <button
+                    onClick={() => onNavigate('focus')}
+                    className="text-xs text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-0.5"
+                  >
+                    <span>專注中心</span>
+                    <Icons.ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs mb-5">
+                  {[
+                    { id: 'focus', label: '專注 25m' },
+                    { id: 'shortBreak', label: '短休 5m' },
+                    { id: 'longBreak', label: '長休 15m' }
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      onClick={() => switchTimerMode(m.id)}
+                      className={`py-1.5 rounded-md font-medium transition-colors ${
+                        timerMode === m.id
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-700'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="text-center py-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 mb-4">
+                  <div className="text-4xl font-mono font-semibold tracking-tight text-slate-900 dark:text-white">
+                    {formatTimer(timeLeft)}
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1.5">
+                    {timerMode === 'focus'
+                      ? `專注科目：${subjects.find((s) => s.id === focusSubjectId)?.name || '未選擇'}`
+                      : '放鬆眼睛，適度伸展休息'}
+                  </p>
+                </div>
+
+                <div className="space-y-2.5 mb-4">
+                  <select
+                    value={focusSubjectId}
+                    onChange={(e) => setFocusSubjectId(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  >
+                    {subjects.map((s) => (
+                      <option key={s.id} value={s.id}>科目：{s.name}</option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={focusTaskId}
+                    onChange={(e) => setFocusTaskId(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  >
+                    <option value="">選擇關聯任務（選填）</option>
+                    {tasks.filter((t) => !t.completed).map((t) => (
+                      <option key={t.id} value={t.id}>任務：{t.title}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setIsRunning(!isRunning)}
+                    className={`flex-1 inline-flex items-center justify-center gap-2 py-2.5 rounded-lg text-xs font-medium text-white transition-colors ${
+                      isRunning ? 'bg-amber-600 hover:bg-amber-700' : 'bg-blue-600 hover:bg-blue-700'
+                    }`}
+                  >
+                    {isRunning ? (
+                      <>
+                        <Icons.Pause className="w-4 h-4" />
+                        <span>暫停計時</span>
+                      </>
+                    ) : (
+                      <>
+                        <Icons.Play className="w-4 h-4" />
+                        <span>
+                          {timeLeft < (timerMode === 'focus' ? 25 * 60 : timerMode === 'shortBreak' ? 5 * 60 : 15 * 60)
+                            ? '繼續專注'
+                            : '開始計時'}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    onClick={() => switchTimerMode(timerMode)}
+                    title="重置計時器"
+                    className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  >
+                    <Icons.RotateCcw className="w-4 h-4" />
+                  </button>
+                </div>
+              </Card>
+
+              <Card className="p-5">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-4">最近學習紀錄</h3>
+                <div className="space-y-3.5">
+                  {activities.slice(0, 6).map((act) => {
+                    const minsAgo = Math.max(1, Math.floor((Date.now() - act.timestamp) / 60000));
+                    const timeLabel =
+                      minsAgo < 60
+                        ? `${minsAgo} 分鐘前`
+                        : minsAgo < 1440
+                        ? `${Math.floor(minsAgo / 60)} 小時前`
+                        : `${Math.floor(minsAgo / 1440)} 天前`;
+                    return (
+                      <div key={act.id} className="flex items-start gap-3">
+                        <div className="w-2 h-2 rounded-full bg-blue-500 mt-1.5 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                            {act.description}
+                          </p>
+                          <span className="text-[11px] text-slate-400">{timeLabel}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </Card>
+            </div>
+          </div>
+
+          {/* Task Modal */}
+          <Modal
+            open={taskModalOpen}
+            onClose={() => setTaskModalOpen(false)}
+            title={editingTask ? '編輯學習任務' : '新增今日學習任務'}
+            description="設定明確的任務目標與預計時長，有助於維持學習節奏。"
+          >
+            <form onSubmit={handleSaveTaskForm} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">任務名稱 *</label>
+                <input
+                  type="text"
+                  required
+                  value={taskTitle}
+                  onChange={(e) => setTaskTitle(e.target.value)}
+                  placeholder="例如：完成包浩斯設計史閱讀摘要"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">所屬科目</label>
+                  <select
+                    value={taskSubId}
+                    onChange={(e) => setTaskSubId(e.target.value)}
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  >
+                    {subjects.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">預計時間（分鐘）</label>
+                  <input
+                    type="number"
+                    min={5}
+                    max={360}
+                    step={5}
+                    value={taskMinutes}
+                    onChange={(e) => setTaskMinutes(Number(e.target.value))}
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">優先程度</label>
+                <div className="grid grid-cols-3 gap-2">
+                  {['low', 'medium', 'high'].map((p) => (
+                    <button
+                      type="button"
+                      key={p}
+                      onClick={() => setTaskPriority(p)}
+                      className={`py-2 rounded-lg text-xs font-medium border transition-colors ${
+                        taskPriority === p
+                          ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 text-blue-700 dark:text-blue-300'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
+                      }`}
+                    >
+                      {priorityLabel[p].text}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setTaskModalOpen(false)}
+                  className="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  {editingTask ? '儲存變更' : '建立任務'}
+                </button>
+              </div>
+            </form>
+          </Modal>
+
+          {/* Subject Modal */}
+          <Modal
+            open={subjectModalOpen}
+            onClose={() => setSubjectModalOpen(false)}
+            title={editingSubject ? '編輯科目設定' : '新增學習科目'}
+            description="為科目設定專屬識別色與每週學習目標時數。"
+          >
+            <form onSubmit={handleSaveSubjectForm} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">科目名稱 *</label>
+                <input
+                  type="text"
+                  required
+                  value={subName}
+                  onChange={(e) => setSubName(e.target.value)}
+                  placeholder="例如：色彩學、介面設計實務"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">專屬代表色</label>
+                <div className="flex flex-wrap gap-2.5">
+                  {SUBJECT_COLORS.map((c) => (
+                    <button
+                      type="button"
+                      key={c.value}
+                      onClick={() => setSubColor(c.value)}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs ${
+                        subColor === c.value
+                          ? 'border-slate-900 dark:border-white bg-slate-50 dark:bg-slate-800 font-medium'
+                          : 'border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      <span className="w-3 h-3 rounded-full" style={{ backgroundColor: c.value }} />
+                      <span>{c.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5">每週目標學習時間（分鐘）</label>
+                <input
+                  type="number"
+                  min={30}
+                  max={3000}
+                  step={30}
+                  value={subTarget}
+                  onChange={(e) => setSubTarget(Number(e.target.value))}
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setSubjectModalOpen(false)}
+                  className="px-4 py-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  {editingSubject ? '儲存更新' : '建立科目'}
+                </button>
+              </div>
+            </form>
+          </Modal>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // 7. VIEW 2: SUBJECTS MANAGEMENT
+    // ============================================================================
+    function SubjectsView({
+      subjects,
+      tasks,
+      notes,
+      onAddSubject,
+      onUpdateSubject,
+      onDeleteSubject,
+      onSelectSubjectAndGoDashboard
+    }) {
+      const [modalOpen, setModalOpen] = useState(false);
+      const [editing, setEditing] = useState(null);
+      const [name, setName] = useState('');
+      const [color, setColor] = useState(SUBJECT_COLORS[0].value);
+      const [target, setTarget] = useState(300);
+      const [description, setDescription] = useState('');
+
+      const openCreate = () => {
+        setEditing(null);
+        setName('');
+        setColor(SUBJECT_COLORS[0].value);
+        setTarget(300);
+        setDescription('');
+        setModalOpen(true);
+      };
+
+      const openEdit = (sub) => {
+        setEditing(sub);
+        setName(sub.name);
+        setColor(sub.color);
+        setTarget(sub.targetMinutesWeekly);
+        setDescription(sub.description || '');
+        setModalOpen(true);
+      };
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!name.trim()) return;
+        if (editing) {
+          onUpdateSubject(editing.id, {
+            name: name.trim(),
+            color,
+            targetMinutesWeekly: Number(target) || 300,
+            description: description.trim()
+          });
+        } else {
+          onAddSubject({
+            name: name.trim(),
+            color,
+            targetMinutesWeekly: Number(target) || 300,
+            description: description.trim()
+          });
+        }
+        setModalOpen(false);
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">修習科目總覽</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                管理各科目的學習目標、累積專注時數與關聯任務進度
+              </p>
+            </div>
+            <button
+              onClick={openCreate}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+            >
+              <Icons.Plus className="w-4 h-4" />
+              <span>新增學習科目</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {subjects.map((sub) => {
+              const subTasks = tasks.filter((t) => t.subjectId === sub.id);
+              const completedTasks = subTasks.filter((t) => t.completed).length;
+              const subNotes = notes.filter((n) => n.subjectId === sub.id);
+              const progressPct = Math.min(100, Math.round((sub.loggedMinutes / (sub.targetMinutesWeekly || 300)) * 100));
+
+              return (
+                <Card key={sub.id} className="p-5 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-3.5 h-3.5 rounded-full shrink-0" style={{ backgroundColor: sub.color }} />
+                        <h3 className="text-base font-semibold text-slate-900 dark:text-white">{sub.name}</h3>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => openEdit(sub)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                        >
+                          <Icons.Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => onDeleteSubject(sub.id)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                        >
+                          <Icons.Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2.5 line-clamp-2 min-h-[2.25rem]">
+                      {sub.description || '尚未填寫科目簡介，點擊編輯可補充課程重點。'}
+                    </p>
+
+                    <div className="mt-5 space-y-1.5">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-slate-500 dark:text-slate-400">本週累積進度</span>
+                        <span className="font-medium text-slate-800 dark:text-slate-200">
+                          {sub.loggedMinutes} / {sub.targetMinutesWeekly} 分鐘 ({progressPct}%)
+                        </span>
+                      </div>
+                      <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all"
+                          style={{ width: `${progressPct}%`, backgroundColor: sub.color }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-slate-100 dark:border-slate-800">
+                      <div>
+                        <span className="text-[11px] text-slate-400 block">任務完成度</span>
+                        <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                          {completedTasks} / {subTasks.length} 項
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-[11px] text-slate-400 block">科目筆記數量</span>
+                        <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                          {subNotes.length} 份筆記
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => onSelectSubjectAndGoDashboard(sub.id)}
+                    className="mt-5 w-full py-2 rounded-lg text-xs font-medium bg-slate-50 dark:bg-slate-800/70 hover:bg-blue-50 dark:hover:bg-blue-950/50 text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-300 border border-slate-200/80 dark:border-slate-700 transition-colors"
+                  >
+                    在儀表板檢視此科目
+                  </button>
+                </Card>
+              );
+            })}
+          </div>
+
+          <Modal
+            open={modalOpen}
+            onClose={() => setModalOpen(false)}
+            title={editing ? '編輯科目資訊' : '建立新科目'}
+          >
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium mb-1.5">科目名稱 *</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1.5">課程簡介</label>
+                <textarea
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="簡述本學期該科目的核心學習目標..."
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1.5">專屬代表色</label>
+                <div className="flex flex-wrap gap-2">
+                  {SUBJECT_COLORS.map((c) => (
+                    <button
+                      type="button"
+                      key={c.value}
+                      onClick={() => setColor(c.value)}
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs ${
+                        color === c.value
+                          ? 'border-slate-900 dark:border-white bg-slate-50 dark:bg-slate-800'
+                          : 'border-slate-200 dark:border-slate-700'
+                      }`}
+                    >
+                      <span className="w-3 h-3 rounded-full" style={{ backgroundColor: c.value }} />
+                      <span>{c.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1.5">每週目標時數（分鐘）</label>
+                <input
+                  type="number"
+                  min={30}
+                  step={30}
+                  value={target}
+                  onChange={(e) => setTarget(Number(e.target.value))}
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2 rounded-lg text-xs text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                >
+                  取消
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white"
+                >
+                  儲存
+                </button>
+              </div>
+            </form>
+          </Modal>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // 8. VIEW 3: FOCUS CENTER
+    // ============================================================================
+    function FocusCenterView({
+      subjects,
+      tasks,
+      sessions,
+      timerMode,
+      timeLeft,
+      isRunning,
+      setIsRunning,
+      switchTimerMode,
+      formatTimer,
+      focusSubjectId,
+      setFocusSubjectId,
+      focusTaskId,
+      setFocusTaskId,
+      todayActualMinutes,
+      dailyGoalMinutes,
+      customDurations,
+      onUpdateDurations,
+      checkInData,
+      onDailyCheckIn,
+      selectedTomatoThemeId,
+      setSelectedTomatoThemeId,
+      showToast
+    }) {
+      const [draftFocus, setDraftFocus] = useState(customDurations.focus);
+      const [draftShort, setDraftShort] = useState(customDurations.shortBreak);
+      const [draftLong, setDraftLong] = useState(customDurations.longBreak);
+
+      useEffect(() => {
+        setDraftFocus(customDurations.focus);
+        setDraftShort(customDurations.shortBreak);
+        setDraftLong(customDurations.longBreak);
+      }, [customDurations]);
+
+      const activeTheme =
+        TOMATO_THEMES.find((t) => t.id === selectedTomatoThemeId) || TOMATO_THEMES[0];
+
+      const totalMinutesForMode =
+        timerMode === 'focus'
+          ? customDurations.focus
+          : timerMode === 'shortBreak'
+          ? customDurations.shortBreak
+          : customDurations.longBreak;
+      const totalSeconds = Math.max(1, totalMinutesForMode * 60);
+      const progressPct = Math.min(100, Math.max(0, Math.round(((totalSeconds - timeLeft) / totalSeconds) * 100)));
+      const currentSubject = subjects.find((s) => s.id === focusSubjectId);
+      const checkedInToday = checkInData.lastCheckInDate === getTodayStr();
+
+      const handleApplyDurations = (e) => {
+        e.preventDefault();
+        onUpdateDurations({
+          focus: draftFocus,
+          shortBreak: draftShort,
+          longBreak: draftLong
+        });
+      };
+
+      return (
+        <div className="max-w-5xl mx-auto space-y-6">
+          {/* Daily Check-in & Reward Milestones Card */}
+          <Card className="p-5 sm:p-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center gap-4">
+                <TomatoIllustration theme={activeTheme} isRunning={isRunning} size="md" />
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                      每日專注打卡與獎勵解鎖
+                    </h2>
+                    <Badge variant="success">連續打卡 {checkInData.streakDays} 天</Badge>
+                    <Badge variant="secondary">累計 {checkInData.totalCheckIns} 次</Badge>
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    每天打卡累積天數，達成 1 週（7天）、1 個月（30天）、1 年（365天）可解鎖專屬番茄主題色！
+                  </p>
+                </div>
+              </div>
+
+              <button
+                onClick={onDailyCheckIn}
+                className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-medium transition-colors shrink-0 ${
+                  checkedInToday
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                    : 'bg-blue-600 hover:bg-blue-700 text-white'
+                }`}
+              >
+                <Icons.CheckCircle2 className="w-4 h-4" />
+                <span>{checkedInToday ? '今日已打卡 ✓' : '立即每日打卡'}</span>
+              </button>
+            </div>
+
+            {/* Unlockable Tomato Color Themes */}
+            <div className="mt-4">
+              <div className="text-xs font-medium text-slate-600 dark:text-slate-300 mb-3">
+                番茄插畫與計時環顏色獎勵（點擊已解鎖主題即可套用）
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {TOMATO_THEMES.map((th) => {
+                  const unlocked = checkInData.streakDays >= th.reqDays;
+                  const isSelected = selectedTomatoThemeId === th.id;
+                  return (
+                    <button
+                      type="button"
+                      key={th.id}
+                      onClick={() => {
+                        if (!unlocked) {
+                          showToast(`需連續打卡 ${th.reqDays} 天才能解鎖「${th.name}」喔！`, 'info');
+                          return;
+                        }
+                        setSelectedTomatoThemeId(th.id);
+                        showToast(`已切換為「${th.name}」主題`);
+                      }}
+                      className={`p-3 rounded-xl border text-left transition-all flex items-center gap-3 ${
+                        isSelected
+                          ? 'bg-blue-50/70 dark:bg-blue-950/50 border-blue-500 ring-1 ring-blue-500'
+                          : unlocked
+                          ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-blue-300'
+                          : 'bg-slate-50/80 dark:bg-slate-900/40 border-slate-200/70 dark:border-slate-800 opacity-65'
+                      }`}
+                    >
+                      <span
+                        className="w-7 h-7 rounded-full border border-black/10 shrink-0 flex items-center justify-center text-[10px] font-bold text-white"
+                        style={{ backgroundColor: th.bodyColor }}
+                      >
+                        {unlocked ? '✓' : '🔒'}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
+                          {th.name}
+                        </div>
+                        <div className="text-[11px] text-slate-400 truncate">{th.reqLabel}</div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </Card>
+
+          {/* Main Timer & Custom Duration Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <Card className="lg:col-span-8 p-6 sm:p-8 text-center">
+              <div className="inline-flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl mb-6">
+                {[
+                  { id: 'focus', label: `深度專注 (${customDurations.focus}m)` },
+                  { id: 'shortBreak', label: `短暫休息 (${customDurations.shortBreak}m)` },
+                  { id: 'longBreak', label: `長休 (${customDurations.longBreak}m)` }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => switchTimerMode(tab.id)}
+                    className={`px-3.5 py-2 rounded-lg text-xs font-medium transition-colors ${
+                      timerMode === tab.id
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-500 dark:text-slate-400 hover:text-slate-700'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative w-60 h-60 mx-auto flex flex-col items-center justify-center rounded-full border-4 border-slate-100 dark:border-slate-800 mb-6">
+                <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 100 100">
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r="46"
+                    fill="none"
+                    stroke={timerMode === 'focus' ? activeTheme.ringStroke : '#10B981'}
+                    strokeWidth="4"
+                    strokeDasharray="289"
+                    strokeDashoffset={289 - (289 * progressPct) / 100}
+                    strokeLinecap="round"
+                    className="transition-all duration-500"
+                  />
+                </svg>
+                <TomatoIllustration theme={activeTheme} isRunning={isRunning} size="md" />
+                <span className="text-4xl font-mono font-semibold tracking-tight text-slate-900 dark:text-white mt-1">
+                  {formatTimer(timeLeft)}
+                </span>
+                <span className="text-xs text-slate-400 mt-1">
+                  {isRunning ? '專注進行中...' : activeTheme.name}
+                </span>
+              </div>
+
+              <div className="max-w-md mx-auto grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 text-left">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-400 mb-1">專注科目</label>
+                  <select
+                    value={focusSubjectId}
+                    onChange={(e) => setFocusSubjectId(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  >
+                    {subjects.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-400 mb-1">執行任務</label>
+                  <select
+                    value={focusTaskId}
+                    onChange={(e) => setFocusTaskId(e.target.value)}
+                    className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  >
+                    <option value="">自由專注（不指定任務）</option>
+                    {tasks.filter((t) => !t.completed).map((t) => (
+                      <option key={t.id} value={t.id}>{t.title}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-center gap-3">
+                <button
+                  onClick={() => setIsRunning(!isRunning)}
+                  className={`inline-flex items-center gap-2 px-8 py-3 rounded-xl text-sm font-medium text-white transition-colors ${
+                    isRunning ? 'bg-amber-600 hover:bg-amber-700' : 'bg-blue-600 hover:bg-blue-700'
+                  }`}
+                >
+                  {isRunning ? <Icons.Pause className="w-4 h-4" /> : <Icons.Play className="w-4 h-4" />}
+                  <span>{isRunning ? '暫停計時' : '開始專注'}</span>
+                </button>
+                <button
+                  onClick={() => switchTimerMode(timerMode)}
+                  className="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+                >
+                  <Icons.RotateCcw className="w-4 h-4" />
+                  <span>重置</span>
+                </button>
+              </div>
+            </Card>
+
+            {/* Custom Durations Form */}
+            <Card className="lg:col-span-4 p-5 flex flex-col justify-between">
+              <form onSubmit={handleApplyDurations} className="space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                    自訂番茄鐘時間
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    依個人專注節奏調整各階段分鐘數
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium mb-1">專注時間（分鐘）</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={180}
+                    value={draftFocus}
+                    onChange={(e) => setDraftFocus(Number(e.target.value))}
+                    className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium mb-1">短暫休息（分鐘）</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={60}
+                    value={draftShort}
+                    onChange={(e) => setDraftShort(Number(e.target.value))}
+                    className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium mb-1">長時間休息（分鐘）</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={90}
+                    value={draftLong}
+                    onChange={(e) => setDraftLong(Number(e.target.value))}
+                    className="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium transition-colors"
+                >
+                  套用自訂時間
+                </button>
+              </form>
+            </Card>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Card className="p-5">
+              <span className="text-xs text-slate-400">今日累積專注時數</span>
+              <div className="text-2xl font-semibold text-slate-900 dark:text-white mt-2">
+                {todayActualMinutes} <span className="text-sm font-normal text-slate-400">分鐘</span>
+              </div>
+              <div className="mt-3 w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-emerald-500 rounded-full"
+                  style={{ width: `${Math.min(100, Math.round((todayActualMinutes / dailyGoalMinutes) * 100))}%` }}
+                />
+              </div>
+              <p className="text-xs text-slate-400 mt-2">每日目標：{dailyGoalMinutes} 分鐘</p>
+            </Card>
+
+            <Card className="p-5 md:col-span-2">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-3">歷史專注紀錄</h3>
+              {sessions.length === 0 ? (
+                <p className="text-xs text-slate-400 py-4">尚無完成紀錄，立即啟動你的第一個番茄鐘吧！</p>
+              ) : (
+                <div className="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+                  {sessions.map((ses) => {
+                    const sub = subjects.find((s) => s.id === ses.subjectId);
+                    const task = tasks.find((t) => t.id === ses.taskId);
+                    const dateStr = new Date(ses.completedAt).toLocaleTimeString('zh-TW', {
+                      hour: '2-digit',
+                      minute: '2-digit'
+                    });
+                    return (
+                      <div
+                        key={ses.id}
+                        className="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 text-xs"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: sub?.color || '#3B82F6' }}
+                          />
+                          <div className="truncate">
+                            <span className="font-medium text-slate-800 dark:text-slate-200">
+                              {sub?.name || '一般專注'}
+                            </span>
+                            {task && <span className="text-slate-400 ml-2 truncate">— {task.title}</span>}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <Badge variant="success">+{ses.durationMinutes}m</Badge>
+                          <span className="text-slate-400">{dateStr}</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </Card>
+          </div>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // 9. VIEW 4: NOTES MANAGEMENT
+    // ============================================================================
+    function NotesView({ notes, subjects, onAddNote, onUpdateNote, onDeleteNote }) {
+      const [searchQuery, setSearchQuery] = useState('');
+      const [filterSubject, setFilterSubject] = useState('all');
+      const [filterTag, setFilterTag] = useState('all');
+      const [onlyStarred, setOnlyStarred] = useState(false);
+      const [sortBy, setSortBy] = useState('updatedAt');
+
+      const [selectedNote, setSelectedNote] = useState(null);
+      const [isEditingModal, setIsEditingModal] = useState(false);
+
+      const [title, setTitle] = useState('');
+      const [content, setContent] = useState('');
+      const [subjectId, setSubjectId] = useState(subjects[0]?.id || '');
+      const [tagInput, setTagInput] = useState('');
+      const [tags, setTags] = useState([]);
+      const [starred, setStarred] = useState(false);
+
+      const allTags = useMemo(() => {
+        const set = new Set();
+        notes.forEach((n) => n.tags.forEach((t) => set.add(t)));
+        return Array.from(set);
+      }, [notes]);
+
+      const filteredNotes = useMemo(() => {
+        return notes
+          .filter((n) => (filterSubject === 'all' ? true : n.subjectId === filterSubject))
+          .filter((n) => (filterTag === 'all' ? true : n.tags.includes(filterTag)))
+          .filter((n) => (onlyStarred ? n.starred : true))
+          .filter((n) => {
+            const q = searchQuery.trim().toLowerCase();
+            if (!q) return true;
+            return (
+              n.title.toLowerCase().includes(q) ||
+              n.content.toLowerCase().includes(q) ||
+              n.tags.some((t) => t.toLowerCase().includes(q))
+            );
+          })
+          .sort((a, b) => b[sortBy] - a[sortBy]);
+      }, [notes, filterSubject, filterTag, onlyStarred, searchQuery, sortBy]);
+
+      const openNewNoteModal = () => {
+        setSelectedNote(null);
+        setTitle('');
+        setContent('');
+        setSubjectId(subjects[0]?.id || '');
+        setTags([]);
+        setTagInput('');
+        setStarred(false);
+        setIsEditingModal(true);
+      };
+
+      const openNoteDetail = (note, editMode = false) => {
+        setSelectedNote(note);
+        setTitle(note.title);
+        setContent(note.content);
+        setSubjectId(note.subjectId);
+        setTags([...note.tags]);
+        setTagInput('');
+        setStarred(note.starred);
+        setIsEditingModal(editMode);
+      };
+
+      const handleAddTag = () => {
+        const clean = tagInput.trim();
+        if (clean && !tags.includes(clean)) {
+          setTags([...tags, clean]);
+        }
+        setTagInput('');
+      };
+
+      const handleSaveNote = (e) => {
+        e.preventDefault();
+        if (!title.trim()) return;
+        if (selectedNote) {
+          onUpdateNote(selectedNote.id, { title: title.trim(), content, subjectId, tags, starred });
+        } else {
+          onAddNote({ title: title.trim(), content, subjectId, tags, starred });
+        }
+        setSelectedNote(null);
+        setIsEditingModal(false);
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">個人學習筆記庫</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                系統化整理各科重點知識，支援多維度篩選與關鍵字檢索（預設僅自己可見）
+              </p>
+            </div>
+            <button
+              onClick={openNewNoteModal}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+            >
+              <Icons.Plus className="w-4 h-4" />
+              <span>建立新筆記</span>
+            </button>
+          </div>
+
+          <Card className="p-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+              <div className="lg:col-span-4 relative">
+                <Icons.Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="搜尋筆記標題或內文..."
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="lg:col-span-2">
+                <select
+                  value={filterSubject}
+                  onChange={(e) => setFilterSubject(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
+                >
+                  <option value="all">所有科目</option>
+                  {subjects.map((s) => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="lg:col-span-2">
+                <select
+                  value={filterTag}
+                  onChange={(e) => setFilterTag(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
+                >
+                  <option value="all">所有標籤</option>
+                  {allTags.map((t) => (
+                    <option key={t} value={t}>#{t}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="lg:col-span-2">
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
+                >
+                  <option value="updatedAt">依更新時間排序</option>
+                  <option value="createdAt">依建立時間排序</option>
+                </select>
+              </div>
+
+              <div className="lg:col-span-2">
+                <button
+                  onClick={() => setOnlyStarred(!onlyStarred)}
+                  className={`w-full h-full py-2 px-3 rounded-lg text-xs font-medium border flex items-center justify-center gap-1.5 transition-colors ${
+                    onlyStarred
+                      ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700 text-amber-700 dark:text-amber-300'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                  }`}
+                >
+                  <Icons.Star className={`w-3.5 h-3.5 ${onlyStarred ? 'fill-amber-400 text-amber-400' : ''}`} />
+                  <span>重要收藏</span>
+                </button>
+              </div>
+            </div>
+          </Card>
+
+          {filteredNotes.length === 0 ? (
+            <Card className="p-12 text-center">
+              <Icons.FileText className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">沒有符合條件的筆記</p>
+              <p className="text-xs text-slate-400 mt-1">嘗試調整篩選條件或建立一份新筆記</p>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {filteredNotes.map((note) => {
+                const subj = subjects.find((s) => s.id === note.subjectId);
+                return (
+                  <Card
+                    key={note.id}
+                    onClick={() => openNoteDetail(note, false)}
+                    className="p-5 flex flex-col justify-between group"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-2 mb-2.5">
+                        {subj && (
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: subj.color }} />
+                            {subj.name}
+                          </span>
+                        )}
+                        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            onClick={() => onUpdateNote(note.id, { starred: !note.starred })}
+                            className="p-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800"
+                            title="切換重要收藏"
+                          >
+                            <Icons.Star
+                              className={`w-4 h-4 ${
+                                note.starred ? 'fill-amber-400 text-amber-400' : 'text-slate-300 dark:text-slate-600'
+                              }`}
+                            />
+                          </button>
+                          <button
+                            onClick={() => openNoteDetail(note, true)}
+                            className="p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            title="編輯筆記"
+                          >
+                            <Icons.Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => onDeleteNote(note.id)}
+                            className="p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                            title="刪除筆記"
+                          >
+                            <Icons.Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <h3 className="text-base font-semibold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors line-clamp-1">
+                        {note.title}
+                      </h3>
+
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 line-clamp-3 whitespace-pre-line leading-relaxed">
+                        {note.content}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+                      <div className="flex flex-wrap gap-1.5 mb-2.5">
+                        {note.tags.map((tag) => (
+                          <Badge key={tag} variant="secondary">#{tag}</Badge>
+                        ))}
+                      </div>
+                      <div className="text-[11px] text-slate-400 flex justify-between">
+                        <span>更新於 {new Date(note.updatedAt).toLocaleDateString('zh-TW')}</span>
+                        <span className="text-blue-600 dark:text-blue-400 font-medium">閱讀全文 →</span>
+                      </div>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Note Detail / Editor Modal */}
+          <Modal
+            open={selectedNote !== null || isEditingModal}
+            onClose={() => {
+              setSelectedNote(null);
+              setIsEditingModal(false);
+            }}
+            title={
+              isEditingModal
+                ? selectedNote
+                  ? '編輯學習筆記'
+                  : '建立新筆記'
+                : selectedNote?.title || '筆記內容'
+            }
+          >
+            {isEditingModal ? (
+              <form onSubmit={handleSaveNote} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium mb-1.5">筆記標題 *</label>
+                  <input
+                    type="text"
+                    required
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="輸入清晰的筆記主題..."
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium mb-1.5">所屬科目</label>
+                    <select
+                      value={subjectId}
+                      onChange={(e) => setSubjectId(e.target.value)}
+                      className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
+                    >
+                      {subjects.map((s) => (
+                        <option key={s.id} value={s.id}>{s.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="flex items-end">
+                    <button
+                      type="button"
+                      onClick={() => setStarred(!starred)}
+                      className={`w-full py-2 px-3 rounded-lg text-xs font-medium border flex items-center justify-center gap-1.5 ${
+                        starred
+                          ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 text-amber-700 dark:text-amber-300'
+                          : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      <Icons.Star className={`w-3.5 h-3.5 ${starred ? 'fill-amber-400 text-amber-400' : ''}`} />
+                      <span>{starred ? '已標記重要' : '標記為重要'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium mb-1.5">分類標籤</label>
+                  <div className="flex gap-2 mb-2">
+                    <input
+                      type="text"
+                      value={tagInput}
+                      onChange={(e) => setTagInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleAddTag();
+                        }
+                      }}
+                      placeholder="輸入標籤後按 Enter 新增"
+                      className="flex-1 px-3 py-1.5 text-xs bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddTag}
+                      className="px-3 py-1.5 rounded-lg text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-medium"
+                    >
+                      加入
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {tags.map((t) => (
+                      <span
+                        key={t}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-xs"
+                      >
+                        #{t}
+                        <button
+                          type="button"
+                          onClick={() => setTags(tags.filter((item) => item !== t))}
+                          className="hover:text-rose-500"
+                        >
+                          <Icons.X className="w-3 h-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium mb-1.5">筆記內容</label>
+                  <textarea
+                    rows={8}
+                    required
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    placeholder="在此撰寫課堂重點、公式整理或專案思考..."
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 leading-relaxed"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedNote(null);
+                      setIsEditingModal(false);
+                    }}
+                    className="px-4 py-2 rounded-lg text-xs text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white"
+                  >
+                    儲存筆記
+                  </button>
+                </div>
+              </form>
+            ) : (
+              selectedNote && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div className="flex items-center gap-2">
+                      <Badge>{subjects.find((s) => s.id === selectedNote.subjectId)?.name || '未分類'}</Badge>
+                      <span className="text-xs text-slate-400">
+                        最後更新：{new Date(selectedNote.updatedAt).toLocaleString('zh-TW')}
+                      </span>
+                    </div>
+                    <button
+                      onClick={() => setIsEditingModal(true)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-medium"
+                    >
+                      <Icons.Edit3 className="w-3.5 h-3.5" />
+                      <span>編輯內容</span>
+                    </button>
+                  </div>
+
+                  <div className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed min-h-[160px]">
+                    {selectedNote.content}
+                  </div>
+
+                  {selectedNote.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                      {selectedNote.tags.map((t) => (
+                        <Badge key={t} variant="secondary">#{t}</Badge>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )
+            )}
+          </Modal>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // 10. VIEW 5: STUDY GROUPS (共同學習區 - 蛋包飯、御飯糰、養樂多)
+    // ============================================================================
+    function StudyGroupsView({
+      groups,
+      setGroups,
+      userProfile,
+      notes,
+      subjects,
+      showToast,
+      addActivity
+    }) {
+      const [selectedGroupId, setSelectedGroupId] = useState(groups[0]?.id || '');
+      const [createGroupOpen, setCreateGroupOpen] = useState(false);
+      const [joinGroupOpen, setJoinGroupOpen] = useState(false);
+      const [shareNoteOpen, setShareNoteOpen] = useState(false);
+      const [viewingSharedNote, setViewingSharedNote] = useState(null);
+
+      const [newGroupName, setNewGroupName] = useState('');
+      const [newGroupDesc, setNewGroupDesc] = useState('');
+      const [joinCodeInput, setJoinCodeInput] = useState('');
+
+      const [newTaskTitle, setNewTaskTitle] = useState('');
+      const [assigneeId, setAssigneeId] = useState('mem-me');
+      const [selectedNoteToShare, setSelectedNoteToShare] = useState(notes[0]?.id || '');
+
+      const currentGroup = groups.find((g) => g.id === selectedGroupId) || groups[0];
+
+      const handleCreateGroup = (e) => {
+        e.preventDefault();
+        if (!newGroupName.trim()) return;
+        const code = `BENTO-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+        const newGrp = {
+          id: `grp-${Date.now()}`,
+          name: newGroupName.trim(),
+          description: newGroupDesc.trim() || '一起保持專注、定期同步學習進度！',
+          inviteCode: code,
+          members: [
+            {
+              id: 'mem-me',
+              name: `${userProfile.nickname} (我)`,
+              avatarType: userProfile.avatarType,
+              studyMinutesWeek: 180,
+              tasksCompleted: 1,
+              totalTasks: 1,
+              status: 'online'
+            }
+          ],
+          tasks: [],
+          sharedNotes: []
+        };
+        setGroups((prev) => [...prev, newGrp]);
+        setSelectedGroupId(newGrp.id);
+        setNewGroupName('');
+        setNewGroupDesc('');
+        setCreateGroupOpen(false);
+        addActivity('group_joined', `建立了學習群組「${newGrp.name}」`);
+        showToast(`已建立學習群組「${newGrp.name}」`);
+      };
+
+      const handleJoinGroupByCode = (e) => {
+        e.preventDefault();
+        if (!joinCodeInput.trim()) return;
+        const mockJoined = {
+          id: `grp-${Date.now()}`,
+          name: `下午茶讀書小隊 (${joinCodeInput.trim().toUpperCase()})`,
+          description: '透過邀請碼加入的共同學習小組，每日回報專注時數。',
+          inviteCode: joinCodeInput.trim().toUpperCase(),
+          members: [
+            {
+              id: 'mem-me',
+              name: `${userProfile.nickname} (我)`,
+              avatarType: userProfile.avatarType,
+              studyMinutesWeek: 240,
+              tasksCompleted: 3,
+              totalTasks: 4,
+              status: 'online'
+            },
+            {
+              id: 'mem-host',
+              name: '養樂多',
+              avatarType: 'yakult',
+              studyMinutesWeek: 410,
+              tasksCompleted: 5,
+              totalTasks: 6,
+              status: 'focusing'
+            }
+          ],
+          tasks: [
+            {
+              id: `gt-${Date.now()}`,
+              title: '完成本週讀書會指定章節導讀簡報',
+              assigneeId: 'mem-host',
+              completed: false,
+              dueDate: getTodayStr()
+            }
+          ],
+          sharedNotes: []
+        };
+        setGroups((prev) => [...prev, mockJoined]);
+        setSelectedGroupId(mockJoined.id);
+        setJoinCodeInput('');
+        setJoinGroupOpen(false);
+        addActivity('group_joined', `加入了學習群組「${mockJoined.name}」`);
+        showToast('已成功加入學習群組！');
+      };
+
+      const handleLeaveGroup = (groupId) => {
+        const target = groups.find((g) => g.id === groupId);
+        if (!target) return;
+        const remaining = groups.filter((g) => g.id !== groupId);
+        setGroups(remaining);
+        if (remaining.length > 0) setSelectedGroupId(remaining[0].id);
+        showToast(`已退出群組「${target.name}」`, 'info');
+      };
+
+      const handleAddGroupTask = (e) => {
+        e.preventDefault();
+        if (!currentGroup || !newTaskTitle.trim()) return;
+        const task = {
+          id: `gt-${Date.now()}`,
+          title: newTaskTitle.trim(),
+          assigneeId: assigneeId || 'mem-me',
+          completed: false,
+          dueDate: getTodayStr()
+        };
+        setGroups((prev) =>
+          prev.map((g) => (g.id === currentGroup.id ? { ...g, tasks: [task, ...g.tasks] } : g))
+        );
+        setNewTaskTitle('');
+        showToast('已新增群組共同任務');
+      };
+
+      const handleToggleGroupTask = (taskId) => {
+        if (!currentGroup) return;
+        setGroups((prev) =>
+          prev.map((g) =>
+            g.id === currentGroup.id
+              ? {
+                  ...g,
+                  tasks: g.tasks.map((t) => (t.id === taskId ? { ...t, completed: !t.completed } : t))
+                }
+              : g
+          )
+        );
+      };
+
+      const handleShareNoteToGroup = (e) => {
+        e.preventDefault();
+        if (!currentGroup) return;
+        const noteObj = notes.find((n) => n.id === selectedNoteToShare);
+        if (!noteObj) return;
+        const subj = subjects.find((s) => s.id === noteObj.subjectId);
+        const shared = {
+          id: `sn-${Date.now()}`,
+          title: noteObj.title,
+          content: noteObj.content,
+          authorName: userProfile.nickname,
+          authorAvatar: userProfile.avatarType,
+          subjectName: subj?.name || '一般科目',
+          updatedAt: Date.now()
+        };
+        setGroups((prev) =>
+          prev.map((g) =>
+            g.id === currentGroup.id ? { ...g, sharedNotes: [shared, ...g.sharedNotes] } : g
+          )
+        );
+        setShareNoteOpen(false);
+        showToast(`已將筆記《${noteObj.title}》分享至群組`);
+      };
+
+      const copyInviteCode = (code) => {
+        const text = `https://studyflow.app/invite/${code}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        } else {
+          const el = document.createElement('textarea');
+          el.value = text;
+          document.body.appendChild(el);
+          el.select();
+          document.execCommand('copy');
+          document.body.removeChild(el);
+        }
+        showToast(`已複製群組邀請連結（邀請碼：${code}）`);
+      };
+
+      return (
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {groups.map((grp) => (
+                <button
+                  key={grp.id}
+                  onClick={() => setSelectedGroupId(grp.id)}
+                  className={`px-4 py-2 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap ${
+                    currentGroup?.id === grp.id
+                      ? 'bg-blue-600 text-white border-blue-600'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50'
+                  }`}
+                >
+                  {grp.name} ({grp.members.length})
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setJoinGroupOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                <Icons.UserPlus className="w-3.5 h-3.5" />
+                <span>輸入邀請碼加入</span>
+              </button>
+              <button
+                onClick={() => setCreateGroupOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                <Icons.Plus className="w-3.5 h-3.5" />
+                <span>建立學習群組</span>
+              </button>
+            </div>
+          </div>
+
+          {!currentGroup ? (
+            <Card className="p-12 text-center">
+              <Icons.Users className="w-10 h-10 text-slate-300 mx-auto mb-3" />
+              <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                你目前尚未加入任何學習群組
+              </p>
+              <p className="text-xs text-slate-400 mt-1">
+                建立一個新的讀書群組，或透過同學的邀請碼加入共同學習空間
+              </p>
+            </Card>
+          ) : (
+            <>
+              <Card className="p-5 sm:p-6">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2.5">
+                      <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                        {currentGroup.name}
+                      </h2>
+                      <Badge variant="default">邀請碼：{currentGroup.inviteCode}</Badge>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+                      {currentGroup.description}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      onClick={() => copyInviteCode(currentGroup.inviteCode)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 hover:bg-blue-100"
+                    >
+                      <Icons.Copy className="w-3.5 h-3.5" />
+                      <span>複製邀請連結</span>
+                    </button>
+                    <button
+                      onClick={() => handleLeaveGroup(currentGroup.id)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium text-rose-600 border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                    >
+                      <Icons.LogOut className="w-3.5 h-3.5" />
+                      <span>退出群組</span>
+                    </button>
+                  </div>
+                </div>
+              </Card>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Left 7 Cols */}
+                <div className="lg:col-span-7 space-y-6">
+                  {/* Group Tasks */}
+                  <Card className="p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                          群組共同學習任務
+                        </h3>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          指派任務給群組成員並追蹤共同進度
+                        </p>
+                      </div>
+                      <Badge variant="success">
+                        已完成 {currentGroup.tasks.filter((t) => t.completed).length} / {currentGroup.tasks.length}
+                      </Badge>
+                    </div>
+
+                    <form onSubmit={handleAddGroupTask} className="flex flex-col sm:flex-row gap-2 mb-4">
+                      <input
+                        type="text"
+                        value={newTaskTitle}
+                        onChange={(e) => setNewTaskTitle(e.target.value)}
+                        placeholder="輸入共同任務內容..."
+                        className="flex-1 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                      />
+                      <select
+                        value={assigneeId}
+                        onChange={(e) => setAssigneeId(e.target.value)}
+                        className="px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
+                      >
+                        {currentGroup.members.map((m) => (
+                          <option key={m.id} value={m.id}>負責人：{m.name}</option>
+                        ))}
+                      </select>
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium shrink-0"
+                      >
+                        新增
+                      </button>
+                    </form>
+
+                    <div className="space-y-2">
+                      {currentGroup.tasks.length === 0 ? (
+                        <p className="text-xs text-slate-400 text-center py-6">
+                          尚無共同任務，新增一項來分配團隊進度吧！
+                        </p>
+                      ) : (
+                        currentGroup.tasks.map((gt) => {
+                          const assignee = currentGroup.members.find((m) => m.id === gt.assigneeId);
+                          return (
+                            <div
+                              key={gt.id}
+                              onClick={() => handleToggleGroupTask(gt.id)}
+                              className={`flex items-center justify-between gap-3 p-3 rounded-xl border cursor-pointer transition-colors ${
+                                gt.completed
+                                  ? 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-100 dark:border-slate-800 opacity-65'
+                                  : 'bg-white dark:bg-slate-900 border-slate-200/80 dark:border-slate-800 hover:border-blue-300'
+                              }`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                {gt.completed ? (
+                                  <Icons.CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                                ) : (
+                                  <Icons.Circle className="w-4 h-4 text-slate-400 shrink-0" />
+                                )}
+                                <span
+                                  className={`text-xs font-medium truncate ${
+                                    gt.completed ? 'line-through text-slate-400' : ''
+                                  }`}
+                                >
+                                  {gt.title}
+                                </span>
+                              </div>
+                              {assignee && (
+                                <span className="inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300 shrink-0">
+                                  <CharacterAvatar type={assignee.avatarType} size="sm" />
+                                  <span>{assignee.name}</span>
+                                </span>
+                              )}
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  </Card>
+
+                  {/* Group Shared Notes */}
+                  <Card className="p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                          群組共享筆記區
+                        </h3>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          個人筆記預設為私密，僅顯示成員主動分享至此的筆記
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => setShareNoteOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 text-xs font-medium hover:bg-blue-100"
+                      >
+                        <Icons.Share2 className="w-3.5 h-3.5" />
+                        <span>分享我的筆記</span>
+                      </button>
+                    </div>
+
+                    {currentGroup.sharedNotes.length === 0 ? (
+                      <p className="text-xs text-slate-400 text-center py-6">
+                        目前尚未有共享筆記，點擊右上角可選擇你的筆記分享給組員。
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {currentGroup.sharedNotes.map((sn) => (
+                          <div
+                            key={sn.id}
+                            onClick={() => setViewingSharedNote(sn)}
+                            className="p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 hover:border-blue-300 cursor-pointer transition-colors"
+                          >
+                            <div className="flex items-center justify-between text-[11px] text-slate-400 mb-1.5">
+                              <div className="flex items-center gap-1.5">
+                                <CharacterAvatar type={sn.authorAvatar || 'onigiri'} size="sm" />
+                                <span>
+                                  作者：{sn.authorName} • {sn.subjectName}
+                                </span>
+                              </div>
+                              <span>{new Date(sn.updatedAt).toLocaleDateString('zh-TW')}</span>
+                            </div>
+                            <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                              {sn.title}
+                            </h4>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                              {sn.content}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </Card>
+                </div>
+
+                {/* Right 5 Cols: Member Progress */}
+                <div className="lg:col-span-5">
+                  <Card className="p-5">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-1">
+                      成員本週學習進度
+                    </h3>
+                    <p className="text-xs text-slate-400 mb-4">互相督促，維持穩定的專注時數</p>
+
+                    <div className="space-y-4">
+                      {currentGroup.members.map((mem) => {
+                        const taskRate = Math.round((mem.tasksCompleted / (mem.totalTasks || 1)) * 100);
+                        return (
+                          <div
+                            key={mem.id}
+                            className="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800"
+                          >
+                            <div className="flex items-center justify-between mb-2.5">
+                              <div className="flex items-center gap-2.5">
+                                <CharacterAvatar type={mem.avatarType} size="md" />
+                                <div>
+                                  <div className="text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                                    <span>{mem.name}</span>
+                                    <span
+                                      className={`w-2 h-2 rounded-full ${
+                                        mem.status === 'focusing'
+                                          ? 'bg-amber-500'
+                                          : mem.status === 'online'
+                                          ? 'bg-emerald-500'
+                                          : 'bg-slate-400'
+                                      }`}
+                                    />
+                                  </div>
+                                  <span className="text-[11px] text-slate-400">
+                                    {mem.status === 'focusing' ? '番茄鐘專注中' : '線上'}
+                                  </span>
+                                </div>
+                              </div>
+
+                              <div className="text-right">
+                                <span className="text-sm font-semibold text-slate-900 dark:text-white block">
+                                  {(mem.studyMinutesWeek / 60).toFixed(1)} 小時
+                                </span>
+                                <span className="text-[11px] text-slate-400">本週累積</span>
+                              </div>
+                            </div>
+
+                            <div className="space-y-1">
+                              <div className="flex justify-between text-[11px] text-slate-500">
+                                <span>任務完成率</span>
+                                <span>
+                                  {mem.tasksCompleted}/{mem.totalTasks} ({taskRate}%)
+                                </span>
+                              </div>
+                              <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-emerald-500 rounded-full"
+                                  style={{ width: `${taskRate}%` }}
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </Card>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* Modals */}
+          <Modal open={createGroupOpen} onClose={() => setCreateGroupOpen(false)} title="建立新的學習群組">
+            <form onSubmit={handleCreateGroup} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium mb-1.5">群組名稱 *</label>
+                <input
+                  type="text"
+                  required
+                  value={newGroupName}
+                  onChange={(e) => setNewGroupName(e.target.value)}
+                  placeholder="例如：期末 3D 渲染作品衝刺團"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1.5">群組簡介</label>
+                <textarea
+                  rows={3}
+                  value={newGroupDesc}
+                  onChange={(e) => setNewGroupDesc(e.target.value)}
+                  placeholder="說明讀書會目標與每週同步時間..."
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setCreateGroupOpen(false)} className="px-4 py-2 rounded-lg text-xs text-slate-600 hover:bg-slate-100">取消</button>
+                <button type="submit" className="px-4 py-2 rounded-lg text-xs font-medium bg-blue-600 text-white">建立群組</button>
+              </div>
+            </form>
+          </Modal>
+
+          <Modal open={joinGroupOpen} onClose={() => setJoinGroupOpen(false)} title="透過邀請碼加入學習群組">
+            <form onSubmit={handleJoinGroupByCode} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium mb-1.5">輸入群組邀請碼 *</label>
+                <input
+                  type="text"
+                  required
+                  value={joinCodeInput}
+                  onChange={(e) => setJoinCodeInput(e.target.value)}
+                  placeholder="例如：BENTO-2026"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500 uppercase"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setJoinGroupOpen(false)} className="px-4 py-2 rounded-lg text-xs text-slate-600 hover:bg-slate-100">取消</button>
+                <button type="submit" className="px-4 py-2 rounded-lg text-xs font-medium bg-blue-600 text-white">加入群組</button>
+              </div>
+            </form>
+          </Modal>
+
+          <Modal
+            open={shareNoteOpen}
+            onClose={() => setShareNoteOpen(false)}
+            title="分享筆記至學習群組"
+            description="選擇一份個人筆記公開分享給目前群組的成員。"
+          >
+            <form onSubmit={handleShareNoteToGroup} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium mb-1.5">選擇要分享的筆記</label>
+                <select
+                  value={selectedNoteToShare}
+                  onChange={(e) => setSelectedNoteToShare(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none"
+                >
+                  {notes.map((n) => (
+                    <option key={n.id} value={n.id}>{n.title}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setShareNoteOpen(false)} className="px-4 py-2 rounded-lg text-xs text-slate-600 hover:bg-slate-100">取消</button>
+                <button type="submit" className="px-4 py-2 rounded-lg text-xs font-medium bg-blue-600 text-white">確認分享</button>
+              </div>
+            </form>
+          </Modal>
+
+          <Modal
+            open={viewingSharedNote !== null}
+            onClose={() => setViewingSharedNote(null)}
+            title={viewingSharedNote?.title || '共享筆記'}
+          >
+            {viewingSharedNote && (
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-xs text-slate-400 pb-2 border-b border-slate-100 dark:border-slate-800">
+                  <CharacterAvatar type={viewingSharedNote.authorAvatar || 'onigiri'} size="sm" />
+                  <span>
+                    分享者：{viewingSharedNote.authorName} • 科目：{viewingSharedNote.subjectName}
+                  </span>
+                </div>
+                <div className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-line leading-relaxed">
+                  {viewingSharedNote.content}
+                </div>
+              </div>
+            )}
+          </Modal>
+        </div>
+      );
+    }
+
+    // ============================================================================
+    // 11. VIEW 6 & 7: SETTINGS & USER PROFILE (暱稱與頭像選擇)
+    // ============================================================================
+    function SettingsView({ darkMode, setDarkMode, profile, setProfile, showToast, onResetDemoData }) {
+      const [goal, setGoal] = useState(profile.dailyGoalMinutes);
+
+      const handleSaveGoal = (e) => {
+        e.preventDefault();
+        setProfile((prev) => ({ ...prev, dailyGoalMinutes: Number(goal) || 180 }));
+        showToast('每日學習目標已更新');
+      };
+
+      return (
+        <div className="max-w-2xl space-y-6">
+          <Card className="p-6 space-y-5">
+            <div>
+              <h3 className="text-base font-semibold text-slate-900 dark:text-white">外觀與顯示偏好</h3>
+              <p className="text-xs text-slate-400 mt-0.5">選擇最適合目前光線環境的閱讀主題</p>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <div>
+                <p className="text-sm font-medium text-slate-800 dark:text-slate-200">深淺色主題模式</p>
+                <p className="text-xs text-slate-400">系統會自動記住你上次切換的主題設定</p>
+              </div>
+              <button
+                onClick={() => setDarkMode(!darkMode)}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                {darkMode ? <Icons.Sun className="w-4 h-4 text-amber-400" /> : <Icons.Moon className="w-4 h-4" />}
+                <span>{darkMode ? '切換為淺色模式' : '切換為深色模式'}</span>
+              </button>
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <form onSubmit={handleSaveGoal} className="space-y-4">
+              <div>
+                <h3 className="text-base font-semibold text-slate-900 dark:text-white">學習自律目標</h3>
+                <p className="text-xs text-slate-400 mt-0.5">設定每日預計達到的專注學習分鐘數</p>
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1.5">每日專注目標（分鐘）</label>
+                <input
+                  type="number"
+                  min={30}
+                  max={720}
+                  step={15}
+                  value={goal}
+                  onChange={(e) => setGoal(Number(e.target.value))}
+                  className="w-full max-w-xs px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+              >
+                儲存目標設定
+              </button>
+            </form>
+          </Card>
+
+          <Card className="p-6 flex items-center justify-between gap-4">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">重置本機學習資料</h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                將科目、任務與筆記還原為初始範例狀態（清除 LocalStorage 快取）
+              </p>
+            </div>
+            <button
+              onClick={onResetDemoData}
+              className="px-4 py-2 rounded-lg text-xs font-medium text-rose-600 border border-rose-200 dark:border-rose-900 hover:bg-rose-50 dark:hover:bg-rose-950/30 shrink-0"
+            >
+              還原預設資料
+            </button>
+          </Card>
+        </div>
+      );
+    }
+
+    function ProfileView({ profile, setProfile, subjects, tasks, notes, showToast }) {
+      const [form, setForm] = useState(profile);
+
+      const handleSave = (e) => {
+        e.preventDefault();
+        setProfile(form);
+        showToast('個人暱稱與頭像已儲存！');
+      };
+
+      const totalHours = (
+        subjects.reduce((acc, s) => acc + s.loggedMinutes, 0) / 60
+      ).toFixed(1);
+
+      return (
+        <div className="max-w-3xl space-y-6">
+          <Card className="p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <CharacterAvatar type={profile.avatarType} size="lg" />
+              <div>
+                <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{profile.nickname}</h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {profile.major} • {profile.grade}
+                </p>
+                <p className="text-xs text-slate-400 mt-1">{profile.email}</p>
+              </div>
+            </div>
+
+            <div className="flex gap-6 pt-2 sm:pt-0">
+              <div className="text-center">
+                <span className="text-lg font-semibold text-slate-900 dark:text-white block">{totalHours}h</span>
+                <span className="text-[11px] text-slate-400">累積學習</span>
+              </div>
+              <div className="text-center">
+                <span className="text-lg font-semibold text-slate-900 dark:text-white block">
+                  {tasks.filter((t) => t.completed).length}
+                </span>
+                <span className="text-[11px] text-slate-400">完成任務</span>
+              </div>
+              <div className="text-center">
+                <span className="text-lg font-semibold text-slate-900 dark:text-white block">{notes.length}</span>
+                <span className="text-[11px] text-slate-400">筆記數量</span>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-white mb-4">
+              編輯個人暱稱與專屬頭像
+            </h3>
+            <form onSubmit={handleSave} className="space-y-5">
+              {/* Cute Avatar Selector */}
+              <div>
+                <label className="block text-xs font-medium mb-2">選擇專屬角色頭像</label>
+                <div className="grid grid-cols-3 gap-3 max-w-md">
+                  {AVATAR_PRESETS.map((av) => {
+                    const selected = form.avatarType === av.id;
+                    return (
+                      <button
+                        type="button"
+                        key={av.id}
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            avatarType: av.id,
+                            nickname:
+                              AVATAR_PRESETS.some((p) => p.label === form.nickname)
+                                ? av.label
+                                : form.nickname
+                          })
+                        }
+                        className={`flex flex-col items-center gap-2 p-3 rounded-xl border transition-all ${
+                          selected
+                            ? 'bg-blue-50/70 dark:bg-blue-950/50 border-blue-500 ring-1 ring-blue-500'
+                            : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <CharacterAvatar type={av.id} size="md" />
+                        <span className="text-xs font-medium">{av.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-medium mb-1.5">顯示暱稱</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.nickname}
+                    onChange={(e) => setForm({ ...form, nickname: e.target.value })}
+                    placeholder="輸入你的學習暱稱..."
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1.5">電子信箱</label>
+                  <input
+                    type="email"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1.5">就讀系所</label>
+                  <input
+                    type="text"
+                    value={form.major}
+                    onChange={(e) => setForm({ ...form, major: e.target.value })}
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium mb-1.5">年級</label>
+                  <input
+                    type="text"
+                    value={form.grade}
+                    onChange={(e) => setForm({ ...form, grade: e.target.value })}
+                    className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium mb-1.5">學習宣言 / 個人簡介</label>
+                <textarea
+                  rows={3}
+                  value={form.bio}
+                  onChange={(e) => setForm({ ...form, bio: e.target.value })}
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg outline-none focus:border-blue-500"
+                />
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium"
+                >
+                  儲存個人資料
+                </button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      );
+    }
+
+    // Mount React App
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
